@@ -4,11 +4,12 @@ InterviewAssistantAndroid 的独立开源面试题库。本仓库只维护结构
 
 ## 当前状态
 
-当前为接口验证样本版：共 **10 道原创题**，覆盖 `technical`、`coding`、`sql`、`system_design`、`behavioral`、`scenario` 六种题型。样本验证通过后再按分类批量扩充。
+当前共 **60 道原创题**，覆盖 `technical`、`coding`、`sql`、`system_design`、`behavioral`、`scenario` 六种题型。题库按技术分类持续扩充；历史知识点只保留覆盖范围，题目与答案均独立原创编写。
 
 | 文件 | 分类 | 题数 |
 | --- | --- | ---: |
-| `data/java-zh-cn.json` | Java 核心与并发 | 2 |
+| `data/java-zh-cn.json` | Java 核心与并发 | 29 |
+| `data/collections-zh-cn.json` | Java 集合与数据结构 | 23 |
 | `data/spring-zh-cn.json` | Spring 与 Spring Boot | 1 |
 | `data/mysql-zh-cn.json` | MySQL 与 SQL | 2 |
 | `data/redis-zh-cn.json` | Redis 缓存实践 | 1 |
@@ -34,7 +35,7 @@ InterviewAssistantAndroid 的独立开源面试题库。本仓库只维护结构
 需要 Python 3.10 或更高版本。在仓库根目录运行：
 
 ```bash
-python validate.py data/java-zh-cn.json data/spring-zh-cn.json data/mysql-zh-cn.json data/redis-zh-cn.json data/algorithms-zh-cn.json data/system-design-zh-cn.json data/behavioral-zh-cn.json
+python validate.py data/*.json
 ```
 
 校验器检查 JSON 格式、字段与取值、跨文件 `bankId` 和题目 ID 唯一性，以及同语言重复题干。它不判断答案正确性、近义重复或授权有效性，这些仍需人工核对。
