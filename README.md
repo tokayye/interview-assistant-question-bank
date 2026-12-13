@@ -1,5 +1,10 @@
 # Interview Assistant Question Bank
 
+[![GitHub stars](https://img.shields.io/github/stars/tokayye/interview-assistant-question-bank?style=social)](https://github.com/tokayye/interview-assistant-question-bank/stargazers)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+如果这个题库对你有帮助，欢迎点个 Star ⭐ 支持一下！
+
 InterviewAssistantAndroid 的独立开源面试题库。本仓库只维护结构化题目数据，不包含 Android 代码，也不提供数据库、向量服务、Embedding 服务或 RAG 服务器；客户端自行完成导入、本地索引与检索。
 
 ## 当前状态
@@ -56,3 +61,7 @@ python validate.py data/*.json
 ## 授权
 
 本仓库内容采用 [MIT License](LICENSE) 发布。每道题的 `source` 字段仍会单独记录其来源；如未来引入第三方授权内容，将同时保留该内容要求的授权与署名信息。
+
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=tokayye/interview-assistant-question-bank&type=Date)](https://star-history.com/#tokayye/interview-assistant-question-bank&Date)
