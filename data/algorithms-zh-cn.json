@@ -1,6 +1,9 @@
 {
+  "schemaVersion": 1,
   "bankId": "algorithms-zh-cn",
+  "title": "算法与数据结构",
   "language": "zh-CN",
+  "version": 1,
   "questions": [
     {
       "aliases": [
@@ -70,8 +73,5 @@
       ],
       "type": "coding"
     }
-  ],
-  "schemaVersion": 1,
-  "title": "算法与数据结构",
-  "version": 1
+  ]
 }

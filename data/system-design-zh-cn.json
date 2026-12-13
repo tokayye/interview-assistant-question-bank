@@ -1,6 +1,9 @@
 {
+  "schemaVersion": 1,
   "bankId": "system-design-zh-cn",
+  "title": "系统设计",
   "language": "zh-CN",
+  "version": 1,
   "questions": [
     {
       "aliases": [
@@ -37,8 +40,5 @@
       ],
       "type": "system_design"
     }
-  ],
-  "schemaVersion": 1,
-  "title": "系统设计",
-  "version": 1
+  ]
 }

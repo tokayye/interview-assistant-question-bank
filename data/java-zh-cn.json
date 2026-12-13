@@ -1,6 +1,9 @@
 {
+  "schemaVersion": 1,
   "bankId": "java-zh-cn",
+  "title": "Java 核心与并发",
   "language": "zh-CN",
+  "version": 4,
   "questions": [
     {
       "aliases": [
@@ -952,9 +955,500 @@
       "source": {
         "kind": "original"
       }
+    },
+    {
+      "id": "java-zh-cn-0030",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Java新特性",
+        "虚拟线程",
+        "并发",
+        "Project Loom"
+      ],
+      "question": "虚拟线程的原理是什么？它适合和不适合哪些场景？",
+      "aliases": [
+        "虚拟线程和平台线程有什么区别？",
+        "为什么虚拟线程不适合 CPU 密集型任务？"
+      ],
+      "answer": "虚拟线程是 JDK 21 正式引入的轻量级线程，由 JVM 调度而非直接对应操作系统线程。执行时它被挂载到少量平台线程（载体线程，底层通常是 ForkJoinPool）上运行；当它在受支持的阻塞操作上等待，如阻塞式 I/O、`Thread.sleep`、锁等待时，JVM 可将其从载体上卸载，保存栈状态，让载体去运行其他虚拟线程，待条件满足后再重新挂载。因此可以用熟悉的同步阻塞写法获得接近异步编程的并发规模，创建成本和内存占用远低于平台线程。\n\n适合场景是大量并发的 I/O 密集型任务，如 Web 请求处理、调用下游服务、数据库访问，一请求一线程的模型可以重新变得简单。不适合或收益有限的场景包括：CPU 密集型计算，瓶颈在核数，增加线程只会增加调度开销；长时间占用载体而无法卸载的代码，如在 `synchronized` 块内阻塞（旧版本存在 pinning 钉住问题，新版本已逐步改善，仍应核对所用 JDK）、调用本地方法阻塞；以及依赖大量 ThreadLocal 保存大对象的代码，线程数暴增会放大内存占用。实践上不要池化虚拟线程，应按任务新建，用 `Executors.newVirtualThreadPerTaskExecutor()` 或 `Thread.ofVirtual()`；真正稀缺的资源如数据库连接仍要用信号量等手段限流。",
+      "keyPoints": [
+        "JVM 调度，挂载/卸载于载体平台线程",
+        "阻塞时释放载体，同步写法获得高并发",
+        "适合 I/O 密集，不适合 CPU 密集",
+        "注意 pinning、ThreadLocal 与下游资源限流",
+        "不要池化虚拟线程"
+      ],
+      "followUps": [
+        "虚拟线程被 pinning 时会发生什么，如何排查？",
+        "虚拟线程下数据库连接池大小应该如何设置？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0031",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Java新特性",
+        "Record",
+        "不可变对象"
+      ],
+      "question": "Record 是什么？它与普通类、Lombok 的 @Data 有什么区别，使用时有哪些限制？",
+      "aliases": [
+        "record 适合用来定义 DTO 吗？",
+        "Record 为什么是不可变的？"
+      ],
+      "answer": "Record 是 JDK 16 正式引入的数据载体类，用一行声明组件即可自动生成构造器、访问器（`name()` 而非 `getName()`）、`equals`、`hashCode` 和 `toString`。例如 `record Point(int x, int y) {}`。组件默认是 `private final`，类本身也是 `final`，因此天然不可变、线程安全，适合 DTO、返回值封装、Map 的键、模式匹配的解构对象等以数据为中心的类型。\n\n与普通类相比，它省去样板代码且语义明确；与 Lombok `@Data` 相比，它是语言级特性，不依赖注解处理器，且默认不可变，而 `@Data` 生成的是可变 JavaBean 风格。限制方面：不能继承其他类（隐式继承 `java.lang.Record`），但可以实现接口；不能声明组件之外的实例字段；不能是抽象类。可以在紧凑构造器中做校验和规范化，如对参数判空、复制集合为不可变副本；也可以添加静态字段、静态方法和普通实例方法。注意组件若是数组或可变集合，Record 只是浅不可变，`equals` 对数组按引用比较，这类场景要谨慎。",
+      "keyPoints": [
+        "自动生成构造器、访问器、equals/hashCode/toString",
+        "组件 private final，类 final，天然不可变",
+        "适合 DTO 等数据载体，可实现接口",
+        "不能继承类，不能有额外实例字段",
+        "紧凑构造器可做校验，注意浅不可变"
+      ],
+      "followUps": [
+        "Record 如何与 Jackson 等序列化框架配合？",
+        "Record 的模式匹配解构怎么写？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0032",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Java新特性",
+        "密封类",
+        "模式匹配",
+        "instanceof"
+      ],
+      "question": "密封类（Sealed Class）解决了什么问题？它与 instanceof 模式匹配如何配合？",
+      "aliases": [
+        "sealed、permits、non-sealed 分别是什么？",
+        "密封类为什么能让 switch 更安全？"
+      ],
+      "answer": "密封类在 JDK 17 正式引入，允许类或接口用 `permits` 明确列出允许的直接子类或实现类，从而把继承层次封闭在可控范围内。例如 `sealed interface Shape permits Circle, Square {}`。被允许的子类必须声明为 `final`（终止继承）、`sealed`（继续受限扩展）或 `non-sealed`（重新开放继承）三者之一；子类通常需与密封类位于同一模块或同一包中。\n\n它解决的是代数数据类型式的建模问题：以前用接口加多个实现时，编译器不知道实现集合是否完备，新增实现后各处 `instanceof` 判断容易漏改。密封后，编译器掌握全部子类型，结合模式匹配就能做穷尽性检查。`instanceof` 模式匹配（JDK 16 正式引入）把判断与强转合一，如 `if (obj instanceof String s) { ... }`，模式变量 `s` 在确定匹配的分支内直接可用，避免冗余强转和出错。两者配合 switch 模式匹配时，若已覆盖全部子类型就无需 `default`，将来新增子类型，编译器会在未处理处报错，迫使开发者补齐逻辑，这正是密封类最大的工程价值。",
+      "keyPoints": [
+        "permits 显式限定直接子类集合",
+        "子类须为 final、sealed 或 non-sealed",
+        "编译器可做穷尽性检查",
+        "instanceof 模式匹配免强转",
+        "新增子类型时编译期暴露漏改"
+      ],
+      "followUps": [
+        "密封类与枚举有什么区别，各适合什么场景？",
+        "non-sealed 子类会破坏穷尽性检查吗？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0033",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Java新特性",
+        "Switch",
+        "模式匹配"
+      ],
+      "question": "Switch 模式匹配有哪些新能力？与传统 switch 相比要注意什么？",
+      "aliases": [
+        "switch 里 case 后面能写类型吗？",
+        "when 守卫条件是什么？"
+      ],
+      "answer": "Switch 模式匹配在 JDK 21 正式引入，把 switch 的选择器从整数、枚举、字符串扩展到任意引用类型。`case` 后可以写类型模式，如 `case String s -> ...`、`case Integer i -> ...`，匹配成功后模式变量直接可用；还可以写 Record 解构模式，一步拆出组件。配合 `when` 守卫可以附加条件，如 `case String s when s.length() > 3 -> ...`，守卫为假时继续尝试后续分支。\n\n它还统一了空值处理：传统 switch 遇到 null 直接抛 `NullPointerException`，新写法可以显式写 `case null -> ...` 处理，或与 `default` 合并为 `case null, default -> ...`。与密封类型配合时编译器做穷尽性检查，覆盖全部子类型后可省略 `default`。需要注意分支顺序：模式按书写顺序匹配，被前面更宽泛模式完全覆盖的分支会因不可达而编译报错，例如先写 `case Object o` 再写 `case String s` 不合法；守卫分支不算完全覆盖。总体上它让基于类型的多分支判断更紧凑、更安全，替代冗长的 if-else instanceof 链。",
+      "keyPoints": [
+        "case 支持类型模式与 Record 解构",
+        "when 守卫附加匹配条件",
+        "case null 显式处理空值",
+        "密封类型下穷尽性检查",
+        "分支顺序影响可达性，宽泛模式在后"
+      ],
+      "followUps": [
+        "Switch 表达式与 Switch 模式匹配是什么关系？",
+        "守卫条件里抛异常会怎样？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0034",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "Java新特性",
+        "文本块",
+        "var",
+        "现代语法"
+      ],
+      "question": "文本块和 var 分别解决什么问题？使用时有哪些注意事项？",
+      "aliases": [
+        "Java 里怎么写多行字符串？",
+        "var 和 JavaScript 的 var 一样吗？"
+      ],
+      "answer": "文本块（Text Block，JDK 15 正式引入）用三个双引号界定多行字符串，适合嵌入 JSON、SQL、HTML 等内容，免去大量转义和拼接。开头的 `\"\"\"` 后必须换行；编译器会按所有行共同的最小缩进自动去除前导空白，结束定界符的位置决定缩进基准，需要保留行尾空格时可用 `\\s`，行末的 `\\` 可抑制换行。它仍是普通 `String`，可用 `formatted` 方法填充占位符。\n\n`var`（JDK 10 引入）是局部变量类型推断，由编译器根据初始化表达式推断类型，运行时并不存在 `var` 类型，与 JavaScript 的动态类型完全不同，它仍是静态强类型。它只能用于带初始化的局部变量、增强 for 和传统 for 的变量等位置，不能用于字段、方法参数、返回值，也不能初始化为 `null` 或单独的 lambda。注意可读性：`var list = new ArrayList<String>()` 类型清晰，但 `var result = service.process()` 会隐藏返回类型，团队规范通常要求仅在类型一目了然时使用。两者都是减少样板、提升可读性的语法改进，不改变运行时语义。",
+      "keyPoints": [
+        "文本块免转义拼接，自动去共同缩进",
+        "\\s 保留空格，行末 \\ 抑制换行",
+        "var 是编译期局部类型推断，仍静态强类型",
+        "var 不能用于字段、参数、返回值、null 初始化",
+        "类型不明显时慎用 var 以保可读性"
+      ],
+      "followUps": [
+        "文本块的缩进规则具体如何计算？",
+        "var 与菱形操作符 <> 一起用会推断成什么类型？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0035",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Java新特性",
+        "SequencedCollection",
+        "集合框架"
+      ],
+      "question": "SequencedCollection 是什么？它为集合框架带来了哪些统一操作？",
+      "aliases": [
+        "List 如何优雅地取第一个和最后一个元素？",
+        "reversed() 返回的是副本还是视图？"
+      ],
+      "answer": "SequencedCollection 是 JDK 21 引入的集合接口，位于 `Collection` 之下，为所有有明确顺序的集合提供统一的首尾操作。它新增了 `getFirst()`、`getLast()`、`addFirst()`、`addLast()`、`removeFirst()`、`removeLast()` 以及 `reversed()` 方法。`List`、`Deque`、`LinkedHashSet`、`SortedSet` 等都实现了它或其子接口 `SequencedSet`，`LinkedHashMap`、`SortedMap` 则对应 `SequencedMap`，提供 `firstEntry()`、`lastEntry()`、`pollFirstEntry()` 等方法。\n\n它解决的是长期不一致：以前取列表首元素写 `list.get(0)`、末元素写 `list.get(list.size()-1)`，`Deque` 有 `getFirst` 而 `LinkedHashSet` 没有统一办法，空集合时各 API 抛的异常也不一致。现在统一语义下，空集合调用 `getFirst()` 抛 `NoSuchElementException`；不支持的操作如对不可变列表 `addFirst` 抛 `UnsupportedOperationException`。`reversed()` 返回的是原集合的逆序视图而非副本，对视图的修改会反映到原集合，反之亦然，遍历时要注意并发修改问题。面试中可强调它补齐了集合框架的顺序抽象，让首尾与逆序操作有统一入口。",
+      "keyPoints": [
+        "JDK 21 为有序集合提供统一首尾操作",
+        "List、Deque、LinkedHashSet、SortedSet 均实现",
+        "SequencedMap 对应有序 Map",
+        "空集合抛 NoSuchElementException",
+        "reversed() 是视图而非副本"
+      ],
+      "followUps": [
+        "SequencedCollection 与 Deque 的方法有什么重叠和差异？",
+        "对 reversed() 视图做 addFirst 实际加到哪里？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0036",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Java新特性",
+        "结构化并发",
+        "ScopedValue",
+        "预览特性"
+      ],
+      "question": "结构化并发和 ScopedValue 的定位是什么？为什么说它们要谨慎使用？",
+      "aliases": [
+        "StructuredTaskScope 解决了什么问题？",
+        "ScopedValue 与 ThreadLocal 有什么区别？"
+      ],
+      "answer": "结构化并发与 ScopedValue 都是 Project Loom 的配套能力，长期以预览特性的形式迭代演进，具体状态和 API 细节随 JDK 版本变化，落地前必须核对目标 JDK 的官方文档，不要凭记忆断言某个版本已正式发布；启用预览特性通常需要 `--enable-preview`，其 API 在后续版本可能调整，生产引入要评估升级成本。\n\n结构化并发的定位是把一组并发子任务当作一个整体管理：子任务在明确的作用域内启动，作用域结束前必须全部完成或取消，从而避免线程泄漏、异常被吞和取消传播不完整，代码结构与同步调用一样清晰。ScopedValue 的定位是替代部分 ThreadLocal 场景：它把不可变的值绑定到一段执行作用域内，作用域结束后自动失效，子线程（尤其是结构化并发中的子任务）可以继承该绑定；相比 ThreadLocal 的可变、需手动清理、易泄漏，它更安全，也更适配虚拟线程数量巨大的场景。面试回答应先讲清定位与动机，再主动声明预览状态与版本核对意识，这比背 API 更能体现工程判断。",
+      "keyPoints": [
+        "均为 Loom 配套能力，长期预览迭代",
+        "结构化并发：子任务同生共死，取消与异常统一传播",
+        "ScopedValue：作用域绑定的不可变上下文",
+        "替代部分 ThreadLocal，避免泄漏与手动清理",
+        "使用前核对目标 JDK 状态与 --enable-preview 影响"
+      ],
+      "followUps": [
+        "结构化并发如何处理子任务失败与超时？",
+        "哪些 ThreadLocal 场景不适合迁移到 ScopedValue？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0037",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Java新特性",
+        "版本升级",
+        "迁移",
+        "兼容性"
+      ],
+      "question": "Java 项目从旧版本（如 JDK 8）升级到新 LTS 版本时，有哪些常见迁移注意点？",
+      "aliases": [
+        "JDK 8 升级到 17 或 21 会踩哪些坑？",
+        "强封装对反射有什么影响？"
+      ],
+      "answer": "升级迁移的注意点主要有五类。第一是被移除或变更的 API：如 Nashorn JavaScript 引擎、Java EE 相关模块（JAXB、JAX-WS 等）已从 JDK 移除，需单独引入依赖；部分内部 API 不再可用。第二是模块化强封装：JDK 内部包默认不开放反射访问，老框架若反射 `sun.misc` 等内部类会抛 `InaccessibleObjectException`，临时可用 `--add-opens` 放行，长期应升级框架版本。第三是依赖兼容：Lombok、Mockito、ByteBuddy、ASM 等字节码工具必须与目标 JDK 匹配，旧版本常在编译或运行时直接报错，Spring 等框架也要选支持新 JDK 的版本线。\n\n第四是行为变化：默认垃圾收集器、TLS 协议与密码套件、默认字符集（JDK 18 起默认 UTF-8）、日期时间与数值格式的区域数据更新，都可能造成隐性差异，需靠测试覆盖。第五是构建与运行环境：用 `--release` 或工具链锁定编译目标，CI 与生产 JDK 版本对齐，容器场景确认内存与 CPU 感知是否正常。稳妥流程是先升级依赖到兼容版本，再小步跨 LTS 升级，配合 `jdeps` 扫描内部 API 依赖、全量回归和压测，保留回滚方案，而不是直接改版本号上线。",
+      "keyPoints": [
+        "移除的 API 与 Java EE 模块需单独依赖",
+        "强封装限制内部反射，--add-opens 仅作过渡",
+        "字节码工具与框架版本须匹配目标 JDK",
+        "GC、TLS、默认字符集等行为变化需测试",
+        "小步升级、jdeps 扫描、回归与回滚"
+      ],
+      "followUps": [
+        "--add-opens 和 --add-exports 有什么区别？",
+        "如何评估升级后 GC 停顿与吞吐的变化？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0038",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Java 25",
+        "LTS",
+        "JEP",
+        "预览特性"
+      ],
+      "question": "Java 25 的定位是什么？它有哪些主要新特性？正式特性、预览特性和孵化特性应如何区分，生产环境使用时要注意什么？",
+      "aliases": [
+        "Java 25 是 LTS 版本吗，包含哪些重要 JEP？",
+        "预览（preview）和孵化（incubator）特性有什么区别，能上生产吗？"
+      ],
+      "answer": "Java 25 于 2025 年 9 月发布，是继 Java 21 之后的又一个长期支持（LTS）版本，主流发行版会为其提供多年的安全与维护更新，因此适合作为生产升级的目标版本。\n\n主要新特性可分三类看：\n\n- **语言与 API 正式特性**：紧凑源文件与实例 `main` 方法（JEP 512）、构造器灵活体（JEP 513）、作用域值 `ScopedValue`（JEP 506）、紧凑对象头（JEP 519）、分代 Shenandoah（JEP 521），以及删除 32 位 x86 端口（JEP 503）。\n- **预览特性（preview）**：模式匹配支持基本类型（JEP 507，第三次预览）、结构化并发（JEP 505，第五次预览）、PEM 编码 API（JEP 470）。预览意味着设计基本定型但仍可能调整，编译和运行都必须加 `--enable-preview`，且 class 文件会带预览标记，换 JDK 小版本也可能无法运行。\n- **孵化/实验特性**：Vector API（JEP 508，第十次孵化，位于 `jdk.incubator` 模块，需 `--add-modules` 显式引入）、JFR CPU 时间剖析（JEP 509，实验性）。这类特性成熟度更低，API 随时可能大改。\n\n实践建议：生产代码优先使用正式特性；预览/孵化特性可用于内部工具或技术预研，但要预期升级时可能改代码，并把 `--enable-preview` 写进构建与启动脚本统一管理，避免本地能跑、线上启动失败。",
+      "keyPoints": [
+        "指出 Java 25 是 2025 年发布的 LTS 版本",
+        "列举正式特性如紧凑源文件、构造器灵活体、ScopedValue 等",
+        "说明预览特性需 --enable-preview 且可能变更",
+        "说明孵化特性在 incubator 模块、成熟度更低",
+        "给出生产环境的使用取舍建议"
+      ],
+      "followUps": [
+        "从 Java 21 升级到 25，升级前应重点回归测试哪些方面？",
+        "为什么结构化并发预览了多次仍未转正？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0039",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "Java 25",
+        "紧凑源文件",
+        "main 方法",
+        "入门"
+      ],
+      "question": "Java 25 的紧凑源文件与实例 main 方法（JEP 512）解决了什么问题？写法上与传统 Java 程序有何不同？",
+      "aliases": [
+        "不用写 class 也能写 Java 程序是怎么回事？",
+        "实例 main 方法和传统的 public static void main 有什么区别？"
+      ],
+      "answer": "传统 Java 入门程序要求先写类声明，再写 `public static void main(String[] args)`，初学者在理解类、静态方法、访问修饰符之前就被迫背下这一串样板代码；写个小脚本、做个小实验也显得笨重。JEP 512 在 Java 25 正式引入紧凑源文件与实例 `main` 方法，目标是让程序可以“渐进式”地写：先只写逻辑，需要时再补上类结构。\n\n紧凑源文件可以省略类声明，直接在文件顶层写方法与字段，编译器会把它们放进一个隐式声明的类中。`main` 方法也可以简化为实例方法：\n\n```java\nvoid main() {\n    IO.println(\"Hello, Java 25\");\n}\n```\n\n要点：\n\n- `main` 不再必须是 `public static`，参数 `String[] args` 可省略；启动器会实例化隐式类再调用该方法。传统写法依然完全兼容。\n- 配套的 `java.lang.IO` 类提供 `println`、`readln` 等简化的控制台输入输出方法，无需再写 `System.out.println`。\n- 它主要服务于教学、脚本式小工具和快速验证，不改变大型工程的组织方式；正式项目仍应使用显式类与包结构。",
+      "keyPoints": [
+        "指出传统 main 样板代码对入门和脚本场景的负担",
+        "说明紧凑源文件可省略类声明、由编译器生成隐式类",
+        "说明实例 main 可省 public static 与参数",
+        "提到 java.lang.IO 的简化输入输出",
+        "说明适用场景与传统写法的兼容性"
+      ],
+      "followUps": [
+        "紧凑源文件里能定义多个方法并互相调用吗？",
+        "这种写法对大型项目有什么不适用之处？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0040",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Java 25",
+        "构造器灵活体",
+        "super 调用",
+        "JEP 513"
+      ],
+      "question": "Java 25 的构造器灵活体（flexible constructor bodies，JEP 513）放宽了什么限制？在 super() 调用之前写代码时仍有哪些约束？",
+      "aliases": [
+        "为什么以前 super() 必须是构造器第一行，Java 25 改了什么？",
+        "在 super() 之前能做参数校验吗，有什么不能做的？"
+      ],
+      "answer": "在 Java 25 之前，显式构造器调用 `super(...)` 或 `this(...)` 必须是构造器的第一条语句。这带来两个常见别扭：参数校验只能塞进静态方法再嵌进 `super(...)` 的实参里，可读性差；想先计算、转换参数再传给父类，也只能用一堆静态辅助方法绕。\n\nJEP 513 允许在显式构造器调用之前出现语句（称为构造器的“序言”部分），于是可以自然地先校验、再计算、最后调用父类构造器：\n\n```java\nclass PositiveInt extends Number {\n    PositiveInt(int value) {\n        if (value <= 0) throw new IllegalArgumentException(\"must be positive\");\n        super();\n    }\n}\n```\n\n仍存在的约束，核心是不能触碰“正在构造的这个对象”：\n\n- 序言中不能访问实例字段、调用实例方法，也不能使用 `this`（包括隐式 `this`），因为对象尚未完成父类初始化。\n- 可以声明和使用局部变量、调用静态方法、访问静态字段，这些不依赖当前实例。\n- 显式构造器调用仍必须在构造流程中恰好执行一次；若不写，仍会隐式调用无参 `super()`，且发生在序言之后。\n- 实例字段初始化器与实例初始化块的执行时机不变，仍在父类构造器返回之后、构造器其余语句之前。\n\n收益主要是让参数校验“快速失败”且代码直白，避免为校验而扭曲设计。",
+      "keyPoints": [
+        "说明旧规则要求 super()/this() 必须是第一条语句及其痛点",
+        "说明 JEP 513 允许在显式构造器调用前写语句",
+        "指出序言中不能访问实例成员或使用 this",
+        "指出可使用局部变量与静态成员",
+        "说明字段初始化时机保持不变"
+      ],
+      "followUps": [
+        "序言中抛出异常时，父类构造器还会执行吗？",
+        "this(...) 委托调用前写校验逻辑有什么好处？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0041",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Java 25",
+        "模式匹配",
+        "基本类型",
+        "预览特性"
+      ],
+      "question": "Java 25 中模式匹配支持基本类型（JEP 507，预览）的用法是什么？它解决了什么问题，使用时要注意什么？",
+      "aliases": [
+        "instanceof 能直接匹配 int 了吗，switch 能对 long 分支吗？",
+        "基本类型模式匹配中的窄化转换是怎么判断的？"
+      ],
+      "answer": "模式匹配此前只适用于引用类型，`switch` 选择器也基本限于整数小类型、枚举和字符串；遇到 `long`、`double`、`boolean` 往往要退回 if-else 加手动强转。JEP 507 在 Java 25 以第三次预览把基本类型纳入模式匹配。\n\n典型用法：\n\n```java\nObject obj = 42L;\nif (obj instanceof int i) {          // 值能无损放进 int 才匹配\n    IO.println(i);\n}\nswitch (obj) {\n    case int i -> IO.println(\"int: \" + i);\n    case long l -> IO.println(\"long: \" + l);\n    default -> IO.println(\"other\");\n}\n```\n\n关键语义：\n\n- **安全窄化**：模式 `int i` 不只是看类型，还会在运行时检查值能否无损转换。例如 `Long` 值 42 能匹配 `int` 模式，超出 `int` 范围则不匹配、继续走其他分支，避免强转截断。\n- **switch 扩展**：选择器可以是 `long`、`float`、`double`、`boolean` 等此前不支持的类型，并可配合 `when` 守卫表达区间条件。\n- **统一性**：引用与基本类型共用一套模式语法，减少手写转换与漏判。\n\n注意：它仍是预览特性，编译与运行都要加 `--enable-preview`，语法细节在转正前可能调整，生产代码慎用。",
+      "keyPoints": [
+        "指出此前模式匹配只支持引用类型的局限",
+        "给出 instanceof 与 switch 中的基本类型模式示例",
+        "说明运行时无损窄化检查的语义",
+        "说明 switch 选择器类型范围的扩展",
+        "提醒预览状态与 --enable-preview 要求"
+      ],
+      "followUps": [
+        "case int i 与 case long l 的先后顺序会影响匹配结果吗？",
+        "double 模式匹配时 NaN 如何处理？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0042",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Java 25",
+        "ScopedValue",
+        "ThreadLocal",
+        "虚拟线程"
+      ],
+      "question": "Java 25 正式引入的作用域值 ScopedValue（JEP 506）与 ThreadLocal 有什么区别？为什么说它更适合虚拟线程场景？",
+      "aliases": [
+        "ScopedValue 能替代 ThreadLocal 吗，两者设计上有何不同？",
+        "虚拟线程下用 ThreadLocal 有什么问题？"
+      ],
+      "answer": "`ThreadLocal` 是“每个线程一份可变副本”：任何代码都能 `set`、`remove`，值一直挂在线程上直到显式清理，线程池里忘记清理会串数据、泄漏内存。虚拟线程可达百万级，每条都带一份映射，内存与拷贝成本被放大，数据流向也难以追踪。\n\n`ScopedValue`（JEP 506，Java 25 转正）换了一种模型：值在一段明确的作用域内绑定、只读、作用域结束自动失效。\n\n```java\nstatic final ScopedValue<String> USER = ScopedValue.newInstance();\n\nScopedValue.where(USER, \"alice\").run(() -> {\n    IO.println(USER.get());   // 作用域内任意深度可读\n});\n```\n\n核心区别：\n\n- **不可变与有界生命周期**：绑定后不能改、不能删，只能在内层作用域用新值遮蔽；离开作用域自动恢复，不存在忘记清理的问题。\n- **数据流向清晰**：谁绑定、谁读取一目了然，适合传递请求上下文、租户、追踪 ID 这类“只读上下文”。\n- **与结构化并发配合**：作用域内 fork 出的子任务会自动继承绑定，父子关系明确；`ThreadLocal` 则要靠 `InheritableThreadLocal` 的拷贝，成本高且语义含糊。\n- **开销更低**：实现针对大量虚拟线程优化，无需为每条线程维护大映射表。\n\n代价是它不能做“线程内可变缓存”这类用途；需要可变状态时仍用普通对象或 `ThreadLocal`，但应评估数量级。",
+      "keyPoints": [
+        "说明 ThreadLocal 可变、无界生命周期的问题",
+        "说明 ScopedValue 绑定只读、作用域结束自动失效",
+        "指出内层遮蔽与不可变的语义",
+        "说明与结构化并发子任务继承绑定的配合",
+        "指出虚拟线程数量级下内存与成本优势",
+        "说明不适合可变缓存等场景"
+      ],
+      "followUps": [
+        "ScopedValue 未绑定时调用 get() 会发生什么，如何给默认值？",
+        "已有框架大量使用 ThreadLocal 传递上下文，迁移时要注意什么？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0043",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Java 25",
+        "结构化并发",
+        "StructuredTaskScope",
+        "预览特性"
+      ],
+      "question": "结构化并发（JEP 505，Java 25 第五次预览）解决什么问题？与直接使用 ExecutorService 提交任务相比有什么区别？",
+      "aliases": [
+        "StructuredTaskScope 和线程池加 Future 的写法有何不同？",
+        "结构化并发如何处理子任务失败与取消？"
+      ],
+      "answer": "用 `ExecutorService` 并行调下游时，常见写法是提交多个 `Future` 再逐个 `get`。问题是任务生命周期“非结构化”：主线程异常提前返回，子任务可能还在后台跑；某个子任务失败，其他子任务不会自动取消；线程转储也看不出任务同属一次请求。\n\n结构化并发把并发做成类似代码块的结构：子任务在作用域内 fork，作用域结束前必须全部 join，生命周期嵌套于父任务。\n\n```java\ntry (var scope = StructuredTaskScope.open()) {\n    var user  = scope.fork(() -> queryUser());\n    var order = scope.fork(() -> queryOrders());\n    scope.join();  // 等待全部结束\n    return new Result(user.get(), order.get());\n}\n```\n\n与普通线程池写法的区别：\n\n- **生命周期有界**：离开作用域前子任务必然已结束，不会泄漏“孤儿任务”。\n- **失败与取消传播**：可通过策略声明“任一失败则取消其余”“任一成功即可返回”，无需手写逐个 `cancel`。\n- **可观测性**：线程转储能呈现父子任务树，定位卡点更直观。\n- **与虚拟线程天然搭配**：fork 出的通常是虚拟线程，阻塞等待成本低，代码保持同步直白。\n\n注意它在 Java 25 仍是第五次预览（JEP 505），需 `--enable-preview`，API 可能继续调整。",
+      "keyPoints": [
+        "指出 ExecutorService 加 Future 的生命周期非结构化问题",
+        "说明 fork/join 作用域使子任务生命周期嵌套于父任务",
+        "说明失败策略与取消传播",
+        "说明可观测性与虚拟线程的配合",
+        "提醒预览状态与 API 可能变更"
+      ],
+      "followUps": [
+        "“任一成功即返回”策略适合什么场景，落选任务如何处理？",
+        "结构化并发与 CompletableFuture 组合式写法各适合什么情况？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0044",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Java 25",
+        "紧凑对象头",
+        "Shenandoah",
+        "GC"
+      ],
+      "question": "Java 25 的紧凑对象头（JEP 519）与分代 Shenandoah（JEP 521）分别对内存占用和垃圾回收有什么影响？",
+      "aliases": [
+        "紧凑对象头能省多少内存，需要开参数吗？",
+        "分代 Shenandoah 与原来的 Shenandoah 有何不同？"
+      ],
+      "answer": "这两项都是 JVM 层面的改进，不改代码，但收益方式不同。\n\n**紧凑对象头（JEP 519）**：64 位 JVM 上每个对象都有对象头，存放标记字与类型指针，传统布局通常占 96~128 位。对小对象密集的应用（大量小 DTO、节点、缓存条目），对象头甚至比业务字段还大。JEP 519 将对象头压缩到 64 位，显著降低堆占用，间接减少 GC 扫描与拷贝的工作量，也能提高缓存命中率。它在 Java 25 成为正式特性，但仍需通过 `-XX:+UseCompactObjectHeaders` 显式启用（默认未开启），上线前应实测内存与吞吐变化，并留意与某些依赖对象布局的工具、本地库的兼容性。\n\n**分代 Shenandoah（JEP 521）**：Shenandoah 以低停顿著称，但原实现不分代，每次回收都要处理大量存活对象，吞吐与 CPU 开销不占优。分代模式按“对象朝生夕死”的规律划分年轻代与老年代：年轻代频繁回收、成本低，老年代低频并发整理，从而在保持低停顿的同时改善吞吐和分配速率。使用时通过 `-XX:+UseShenandoahGC` 并选择分代模式启用；适合对延迟敏感、堆较大、又希望少占 CPU 的服务。\n\n选型上：内存吃紧、小对象多先评估紧凑对象头；延迟敏感且堆大再评估分代 Shenandoah；两者都应以压测数据而非宣传数字为准。",
+      "keyPoints": [
+        "说明传统对象头大小及对小对象应用的影响",
+        "说明紧凑对象头压缩到 64 位及启用参数",
+        "说明分代 Shenandoah 按存活周期划分代际的原理",
+        "指出分代模式兼顾低停顿与吞吐",
+        "给出按场景选型与实测的建议"
+      ],
+      "followUps": [
+        "紧凑对象头与压缩指针（compressed oops）是什么关系？",
+        "分代 Shenandoah 与 ZGC、G1 在选型上如何取舍？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0045",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Java 25",
+        "AOT 缓存",
+        "启动性能",
+        "JEP 514"
+      ],
+      "question": "Java 25 的 AOT 缓存相关改进（JEP 514/515）对启动性能有什么意义？适用哪些场景，使用时要注意什么？",
+      "aliases": [
+        "AOT 缓存和以前的 CDS 有什么关系，JEP 514 简化了什么？",
+        "JEP 515 的方法画像如何加快预热？"
+      ],
+      "answer": "JVM 启动慢主要慢在类加载、链接、字节码解释执行与 JIT 预热。AOT 缓存（源于 Project Leyden 的探索）把一次“训练运行”中已加载、已链接的类等信息存入缓存文件，正式运行时直接映射复用，跳过大量重复工作。\n\nJava 25 的两项改进降低了使用门槛并扩大了收益：\n\n- **JEP 514（AOT 命令行易用性）**：此前要分两步先生成配置、再生成归档；现在一条命令即可在训练运行时直接产出缓存，正式运行用 `-XX:AOTCache=app.aot` 指向它，脚本和容器镜像构建都简单很多。\n- **JEP 515（AOT 方法画像）**：训练运行收集的方法执行画像（热点、分支倾向等）也存入缓存，正式运行一启动 JIT 就有画像可用，不必从零解释、采样，预热期明显缩短，首批请求延迟更稳。\n\n适用场景：短生命周期进程（CLI 工具、批处理、Serverless/函数计算）、频繁扩缩容的容器服务、以及对冷启动敏感的微服务。长驻且已充分预热的服务收益相对有限。\n\n注意事项：缓存与 JDK 版本、类路径、相关 JVM 参数强绑定，环境不一致时缓存会被拒绝甚至需要重新训练；训练运行应尽量贴近真实负载，否则画像失真；镜像构建流水线里要把“训练—产出缓存—打包”做成固定步骤，并保留无缓存也能正常启动的兜底。",
+      "keyPoints": [
+        "说明 JVM 启动慢的来源与 AOT 缓存原理",
+        "说明 JEP 514 将两步流程简化为一条命令",
+        "说明 JEP 515 方法画像缩短 JIT 预热",
+        "列举短生命周期与冷启动敏感等适用场景",
+        "指出缓存与环境绑定、训练负载需贴近真实等注意点"
+      ],
+      "followUps": [
+        "AOT 缓存与 GraalVM Native Image 在启动优化上有何取舍？",
+        "训练运行和正式运行的类路径不一致时会发生什么？"
+      ],
+      "source": {
+        "kind": "original"
+      }
     }
-  ],
-  "schemaVersion": 1,
-  "title": "Java 核心与并发",
-  "version": 2
+  ]
 }
