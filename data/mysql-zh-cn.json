@@ -1,0 +1,83 @@
+{
+  "bankId": "mysql-zh-cn",
+  "language": "zh-CN",
+  "questions": [
+    {
+      "aliases": [
+        "如何查询每个部门工资最高的全部员工？",
+        "MySQL 中怎样保留分组最大值对应的并列记录？",
+        "RANK 和 ROW_NUMBER 在最高工资查询中有何区别？"
+      ],
+      "answer": "按部门分区、按工资降序排名，再保留排名为 1 的记录。`RANK()` 会给并列最高工资相同的名次，因此能保留全部并列员工；`ROW_NUMBER()` 只会任意保留一行，不符合题意。\n\n```sql\nSELECT id, name, department_id, salary\nFROM (\n    SELECT\n        id,\n        name,\n        department_id,\n        salary,\n        RANK() OVER (\n            PARTITION BY department_id\n            ORDER BY salary DESC\n        ) AS salary_rank\n    FROM employees\n) AS ranked\nWHERE salary_rank = 1\nORDER BY department_id, id;\n```\n\n若数据量较大，可评估 `(department_id, salary)` 联合索引是否能减少排序和扫描成本，但是否使用索引应以执行计划和实际数据分布为准。",
+      "difficulty": "medium",
+      "followUps": [
+        "如果要查询每个部门工资前三名且保留并列，应如何修改？",
+        "salary 允许为 NULL 时，最高工资的业务语义应如何处理？",
+        "不用窗口函数时，如何用连接或相关子查询完成？"
+      ],
+      "id": "mysql-zh-cn-0001",
+      "keyPoints": [
+        "使用 PARTITION BY department_id 按部门分组排名",
+        "使用 RANK 保留最高工资并列记录",
+        "说明 ROW_NUMBER 不适合保留并列结果",
+        "结果字段完整且排序确定"
+      ],
+      "question": "使用 MySQL 8。员工表 employees(id, name, department_id, salary) 中 salary 不为空。请查询每个部门工资最高的员工；如果最高工资并列，保留全部并列员工。结果包含 id、name、department_id、salary。",
+      "references": [
+        "https://dev.mysql.com/doc/refman/8.4/en/window-functions.html"
+      ],
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "MySQL",
+        "SQL",
+        "窗口函数",
+        "分组",
+        "RANK"
+      ],
+      "type": "sql"
+    },
+    {
+      "aliases": [
+        "联合索引为什么遵循最左前缀原则？",
+        "联合索引中范围条件之后的列还能用于定位吗？",
+        "如何用 EXPLAIN 判断联合索引是否真正有效？"
+      ],
+      "answer": "联合索引按 `(user_id, status, created_at)` 的字典序组织。能否高效定位取决于查询条件是否形成连续前缀，以及范围条件出现的位置。\n\n- **只按 user_id**：可使用索引定位该用户的连续区间。\n- **只按 status**：通常不能按最左前缀直接定位；MySQL 8 的 skip scan 在特定数据分布下可能利用该索引，但不能把它当作普遍保证。\n- **user_id 等值加 created_at 范围**：可先定位 user_id 区间，created_at 在每个 status 分组内有序，但跨 status 时不是全局有序，因此通常不能像连续前缀那样直接用 created_at 缩小到一个连续范围；它仍可能参与索引条件过滤或覆盖索引。\n- **user_id、status 等值并按 created_at 排序**：前两列固定后，created_at 已按索引顺序排列，通常可避免额外排序，并可结合 created_at 范围连续扫描。\n\n验证时使用接近真实数据量和参数分布的 `EXPLAIN` 或 `EXPLAIN ANALYZE`，观察实际选用的索引、估算与实际行数、过滤比例、回表和排序情况。索引还会增加写入与存储成本，应结合查询频率和选择性决定是否保留或调整列顺序。",
+      "difficulty": "hard",
+      "followUps": [
+        "覆盖索引为什么能减少回表？",
+        "索引列顺序应如何兼顾等值、范围和排序条件？",
+        "什么情况下优化器会放弃看似可用的索引？"
+      ],
+      "id": "mysql-zh-cn-0002",
+      "keyPoints": [
+        "说明联合索引的字典序与最左前缀原则",
+        "正确分析跳过 user_id 时的索引可用性",
+        "说明范围列和后续列的定位限制",
+        "说明等值前缀加排序列可利用索引顺序",
+        "使用执行计划和真实数据分布验证",
+        "考虑索引的写入与存储成本"
+      ],
+      "question": "MySQL 表 orders 有联合索引 idx_user_status_time(user_id, status, created_at)。请分析它对按 user_id 查询、按 status 查询、按 user_id 与 created_at 范围查询以及按 user_id、status 等值并按 created_at 排序的查询分别有什么作用，并说明如何验证。",
+      "references": [
+        "https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html"
+      ],
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "MySQL",
+        "索引",
+        "联合索引",
+        "执行计划",
+        "B+树"
+      ],
+      "type": "technical"
+    }
+  ],
+  "schemaVersion": 1,
+  "title": "MySQL 与 SQL",
+  "version": 1
+}

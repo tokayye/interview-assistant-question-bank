@@ -1,0 +1,45 @@
+{
+  "bankId": "spring-zh-cn",
+  "language": "zh-CN",
+  "questions": [
+    {
+      "aliases": [
+        "Spring 事务自调用为什么失效？",
+        "@Transactional 标注后不回滚可能有哪些原因？",
+        "如何让同类内部调用也进入 Spring 事务代理？"
+      ],
+      "answer": "Spring 声明式事务通常由 AOP 代理拦截。外部调用先进入代理，代理开启事务后再调用目标对象；同一对象内部使用 `this.method()` 时绕过了代理，因此目标方法上的 `@Transactional` 不会被拦截。\n\n可靠修复方式包括：\n\n1. **拆分 Bean**：把事务方法移到另一个 Bean，并通过注入的代理调用。这通常最清晰，也便于划分职责。\n2. **注入自身代理**：通过 `ObjectProvider<Service>` 或自注入取得代理后调用，但会增加耦合，应避免循环依赖和滥用。\n3. **编程式事务**：在确需细粒度控制时使用 `TransactionTemplate` 明确事务边界。\n\n还应检查其他失效原因：方法是否为可被代理拦截的公开方法、异常是否被捕获后吞掉、受检异常是否配置了 `rollbackFor`、传播行为是否符合预期、数据库表引擎是否支持事务，以及数据源和事务管理器是否正确绑定。默认情况下，Spring 对 `RuntimeException` 和 `Error` 回滚，受检异常不自动回滚。\n\n```java\n@Transactional(rollbackFor = Exception.class)\npublic void createOrder() throws Exception {\n    // 数据库写入\n}\n```",
+      "difficulty": "medium",
+      "followUps": [
+        "JDK 动态代理与 CGLIB 代理对事务方法有什么不同限制？",
+        "REQUIRES_NEW 传播行为在什么场景下使用，代价是什么？",
+        "事务中调用远程接口会带来哪些一致性和连接占用问题？"
+      ],
+      "id": "spring-zh-cn-0001",
+      "keyPoints": [
+        "指出内部 this 调用绕过 Spring AOP 代理",
+        "给出拆分 Bean、自注入代理或 TransactionTemplate 等修复方式",
+        "说明默认回滚异常范围及 rollbackFor 的作用",
+        "检查异常吞没、传播行为、事务管理器和数据库引擎"
+      ],
+      "question": "Spring 服务中，同一个 Bean 的普通方法直接调用本类标有 @Transactional 的方法，事务没有生效。原因是什么？有哪些可靠的修复方式？",
+      "references": [
+        "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html"
+      ],
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Spring",
+        "事务",
+        "AOP",
+        "代理",
+        "@Transactional"
+      ],
+      "type": "scenario"
+    }
+  ],
+  "schemaVersion": 1,
+  "title": "Spring 与 Spring Boot",
+  "version": 1
+}

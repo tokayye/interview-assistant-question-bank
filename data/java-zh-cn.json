@@ -1,0 +1,84 @@
+{
+  "bankId": "java-zh-cn",
+  "language": "zh-CN",
+  "questions": [
+    {
+      "aliases": [
+        "HashMap 为什么在链表较长时会转成红黑树？",
+        "HashMap 的扩容阈值和树化条件分别是什么？",
+        "HashMap 在并发场景下可能出现什么问题？"
+      ],
+      "answer": "HashMap 是数组加链表或红黑树的哈希表。写入时先对键的 `hashCode()` 做扰动，再用扰动后的哈希与数组长度计算桶下标；同一桶内先比较哈希，再用 `equals()` 判断是否为同一个键。\n\n- **冲突处理**：元素较少时使用链表；当单个桶的节点数超过 8 且数组容量至少为 64 时，链表会树化为红黑树。容量不足 64 时优先扩容。树中节点减少到 6 个左右时会退化为链表。\n- **扩容**：默认初始容量为 16、负载因子为 0.75。元素数超过容量乘以负载因子时通常扩容为原来的 2 倍，并重新分布节点。预知元素数量时可设置合适的初始容量，减少扩容和再哈希。\n- **空值**：HashMap 允许一个 `null` 键和多个 `null` 值。\n- **复杂度**：哈希分布良好时，查询和写入平均为 O(1)；冲突严重且已树化时约为 O(log n)。\n- **并发问题**：HashMap 的写入、扩容和结构修改没有同步保护，并发写入可能丢失更新、读到不一致状态，甚至破坏内部结构。迭代器的 fail-fast 只是尽力检测并发修改，不能代替同步。并发场景应使用 `ConcurrentHashMap`，或在外部用锁保护全部访问。",
+      "difficulty": "medium",
+      "followUps": [
+        "为什么 HashMap 的容量通常是 2 的幂？",
+        "键的 hashCode 和 equals 不一致会造成什么问题？",
+        "ConcurrentHashMap 在 Java 8 以后如何降低锁粒度？"
+      ],
+      "id": "java-zh-cn-0001",
+      "keyPoints": [
+        "说明数组加链表或红黑树的结构及桶定位方式",
+        "说明先比较哈希、再用 equals 判断键相等",
+        "说明负载因子、扩容倍数以及树化的容量条件",
+        "说明平均 O(1) 与冲突严重时的复杂度",
+        "说明 HashMap 非线程安全及 ConcurrentHashMap 等替代方案"
+      ],
+      "question": "在 Java 8 及以后版本中，HashMap 的底层结构是什么？它如何定位元素、处理哈希冲突并扩容？为什么它不适合多线程并发写入？",
+      "references": [
+        "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+      ],
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Java",
+        "HashMap",
+        "集合",
+        "哈希表",
+        "扩容"
+      ],
+      "type": "technical"
+    },
+    {
+      "aliases": [
+        "线程池参数应该如何根据任务类型确定？",
+        "为什么生产环境不建议直接使用 Executors 创建无界队列线程池？",
+        "线程池队列满了以后应该怎样处理任务？"
+      ],
+      "answer": "先按任务性质隔离线程池，避免 I/O 阻塞占满 CPU 计算线程，也避免慢下游拖垮无关业务。线程数不能只套公式，应结合压测、任务耗时、等待比例、下游限流和机器资源确定。\n\n- **CPU 密集型**：线程数通常从可用 CPU 核数附近开始调优；过多线程只会增加上下文切换和缓存争用。\n- **I/O 密集型**：可使用更多线程覆盖等待时间，但上限受连接池、下游配额、内存和文件描述符约束。可用 Little 定律估算并发量：并发量约等于到达率乘以平均处理时间。\n- **队列**：使用有界队列并估算可接受排队时间。无界队列会掩盖过载、增加延迟并可能耗尽内存；队列也不能替代限流。\n- **拒绝策略**：核心业务通常快速失败并返回可重试错误或触发降级；`CallerRunsPolicy` 能形成背压，但可能阻塞入口线程并扩大故障。丢弃策略只适合可丢失的非关键任务。\n- **可观测性**：监控活跃线程、队列长度、任务等待与执行时间、拒绝次数、异常次数，并给线程设置可识别名称。\n- **生命周期**：服务关闭时先停止接收新任务，再等待在途任务完成，超时后才中断；任务中应清理 ThreadLocal，避免上下文串扰。\n\n```java\nThreadPoolExecutor executor = new ThreadPoolExecutor(\n    corePoolSize,\n    maximumPoolSize,\n    60L, TimeUnit.SECONDS,\n    new ArrayBlockingQueue<>(queueCapacity),\n    new NamedThreadFactory(\"order-io\"),\n    new ThreadPoolExecutor.AbortPolicy()\n);\n```\n\n最终参数应通过接近生产流量的压测验证，并预留 CPU、内存和下游容量余量。",
+      "difficulty": "hard",
+      "followUps": [
+        "核心线程、最大线程和队列三者按什么顺序生效？",
+        "虚拟线程适合替代哪类线程池，又有哪些限制？",
+        "如何为多个下游分别设置隔离和限流？"
+      ],
+      "id": "java-zh-cn-0002",
+      "keyPoints": [
+        "按 CPU 与 I/O 任务隔离线程池",
+        "线程数结合核数、等待比例、到达率和下游上限确定",
+        "使用有界队列并说明无界队列的过载风险",
+        "拒绝策略与业务重要性、背压和降级相匹配",
+        "监控队列、等待时间、拒绝和异常等指标",
+        "说明优雅停机与 ThreadLocal 清理"
+      ],
+      "question": "一个 Java 服务同时处理 CPU 密集型计算和调用下游接口的 I/O 密集型任务。你会如何设计线程池，包括核心线程数、最大线程数、队列、拒绝策略和监控指标？",
+      "references": [
+        "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"
+      ],
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Java",
+        "线程池",
+        "ThreadPoolExecutor",
+        "并发",
+        "背压"
+      ],
+      "type": "technical"
+    }
+  ],
+  "schemaVersion": 1,
+  "title": "Java 核心与并发",
+  "version": 1
+}
