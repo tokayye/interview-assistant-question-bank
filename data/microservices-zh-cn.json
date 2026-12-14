@@ -3,7 +3,7 @@
   "bankId": "microservices-zh-cn",
   "title": "Spring Cloud 微服务",
   "language": "zh-CN",
-  "version": 2,
+  "version": 3,
   "questions": [
     {
       "id": "microservices-zh-cn-0001",
@@ -849,6 +849,34 @@
       "followUps": [
         "熔断半开状态如何避免瞬间打满下游？",
         "线程池隔离和信号量隔离有什么区别？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "microservices-zh-cn-0029",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.1",
+        "gRPC",
+        "自动配置"
+      ],
+      "question": "Spring Boot 4.1 提供一等 gRPC 自动配置后，服务治理仍需自己补齐哪些能力？",
+      "aliases": [
+        "用 spring-boot-starter-grpc-server 后，生产化还缺什么？"
+      ],
+      "answer": "Spring Boot 4.1 通过 gRPC 服务端与客户端 starter 提供自动配置，支持 Netty 或 Servlet HTTP/2 传输，并有统一异常处理与观测拦截，减少手工拼装 Server、Channel 和拦截器的样板。但自动配置不等于治理完备：仍要定义 proto 兼容规则、截止时间传播、重试是否幂等、负载均衡、TLS 与身份认证、消息大小上限和流式调用背压。尤其不能默认无限重试非幂等方法，也不能让客户端截止时间长于网关总预算。工程取舍是借自动配置统一基线，把超时、熔断和发布兼容做成平台规范，并用契约测试守住接口演进。",
+      "keyPoints": [
+        "自动配置统一服务端与客户端基线",
+        "仍需截止时间与重试治理",
+        "补齐认证、限流与消息上限",
+        "proto 兼容靠契约测试保障"
+      ],
+      "followUps": [
+        "gRPC 截止时间如何跨服务传播？",
+        "流式接口的背压与取消如何处理？"
       ],
       "source": {
         "kind": "original"

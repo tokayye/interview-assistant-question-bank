@@ -3,7 +3,7 @@
   "bankId": "computer-network-zh-cn",
   "title": "计算机网络",
   "language": "zh-CN",
-  "version": 1,
+  "version": 2,
   "questions": [
     {
       "id": "computer-network-zh-cn-0001",
@@ -758,6 +758,34 @@
         "RTO 设置太小或太大分别有什么问题？",
         "为什么收到三个重复 ACK 才快速重传？",
         "SACK 与普通累计 ACK 有什么区别？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "computer-network-zh-cn-0025",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 26",
+        "HttpClient",
+        "HTTP/3"
+      ],
+      "question": "JDK 26 的 HttpClient 支持 HTTP/3 后，为什么仍应设计协议回退与可观测性？",
+      "aliases": [
+        "Java HttpClient 启用 HTTP_3 时，线上要注意哪些网络问题？"
+      ],
+      "answer": "JDK 26 为内置 HttpClient 增加 HTTP/3，可通过 HttpClient.Version.HTTP_3 显式选择，底层基于 QUIC 与 UDP，优势是连接建立更快、单流丢包不阻塞其他流。风险在网络路径：企业防火墙、云安全组或运营商可能限制 UDP，中间设备对 QUIC 的处理也不如 TCP 成熟，表现为首包超时而非明确报错。工程上应设置连接与请求超时，记录实际协商协议、失败阶段和目标地址分布，并允许按域名灰度、失败后回退 HTTP/2。还要注意重试的幂等性，不能因协议回退把非幂等请求重复提交。",
+      "keyPoints": [
+        "HTTP/3 为显式选择",
+        "QUIC 基于 UDP 易受网络策略影响",
+        "按域名灰度并回退 HTTP/2",
+        "回退重试必须考虑幂等性"
+      ],
+      "followUps": [
+        "如何判断慢是 QUIC 握手问题还是服务端问题？",
+        "HTTP/3 对长连接和多路复用有何影响？"
       ],
       "source": {
         "kind": "original"

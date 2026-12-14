@@ -3,7 +3,7 @@
   "bankId": "java-zh-cn",
   "title": "Java 核心与并发",
   "language": "zh-CN",
-  "version": 4,
+  "version": 5,
   "questions": [
     {
       "aliases": [
@@ -1445,6 +1445,34 @@
       "followUps": [
         "AOT 缓存与 GraalVM Native Image 在启动优化上有何取舍？",
         "训练运行和正式运行的类路径不一致时会发生什么？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0046",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 26",
+        "final",
+        "深反射"
+      ],
+      "question": "JDK 26 开始警告深反射修改 final 字段，这对框架和业务代码意味着什么？",
+      "aliases": [
+        "final 真正不可变的方向下，哪些反射写法需要整改？"
+      ],
+      "answer": "JDK 26 的 JEP 500 先对深反射修改 final 字段发出警告，为未来默认抛异常做准备。目的是让 final 成为可信的不可变约束，虚拟机才能更放心地做常量折叠等优化，也减少并发下字段被偷偷改写的推理成本。依赖注入、Mock、序列化或老框架若靠 setAccessible 后改 final 字段，升级时应先收集警告并定位调用方，优先改构造器注入、不可变对象重建或框架提供的正式扩展点。不能简单压制警告了事，因为那只是推迟故障；确需兼容时要隔离在启动期，并为未来版本准备开关与回滚方案。",
+      "keyPoints": [
+        "JDK 26 先警告后收紧",
+        "final 不可变利于优化与推理",
+        "排查框架和测试中的深反射改写",
+        "优先构造器注入与正式扩展点"
+      ],
+      "followUps": [
+        "静态 final 与实例 final 的处理有何不同？",
+        "为什么修改 final 字段还会带来可见性问题？"
       ],
       "source": {
         "kind": "original"

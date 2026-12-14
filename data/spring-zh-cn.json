@@ -3,7 +3,7 @@
   "bankId": "spring-zh-cn",
   "title": "Spring 与 Spring Boot",
   "language": "zh-CN",
-  "version": 3,
+  "version": 4,
   "questions": [
     {
       "aliases": [
@@ -1139,6 +1139,90 @@
       "followUps": [
         "用 Spring AI 实现一个 RAG 问答的流程是什么？",
         "工具调用（Function Calling）的安全风险有哪些？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0039",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.1",
+        "数据源",
+        "事务"
+      ],
+      "question": "Spring Boot 4.1 的 spring.datasource.connection-fetch=lazy 适合什么场景，开启前要验证什么？",
+      "aliases": [
+        "懒获取数据库连接为什么能缓解连接池占用，又有哪些坑？"
+      ],
+      "answer": "该配置把连接池包装为懒获取代理，事务开始时不立即占用物理连接，真正执行语句时才从池中取连接。它适合事务内先做远程调用、计算或校验，数据库操作靠后的服务，可减少连接被空占、降低池等待。风险是连接获取失败被推迟到业务中段，错误处理和超时预算随之变化；依赖事务开始即拿到连接做只读路由、多租户路由、会话变量设置或连接定制的逻辑，也可能因时机改变而失效。开启前要用慢下游和池耗尽场景压测，并核对读写分离、隔离级别与监控指标，确认收益来自空占减少而非把排队转移到后段。",
+      "keyPoints": [
+        "执行语句时才取物理连接",
+        "适合事务前段非数据库工作多",
+        "失败与路由时机被推迟",
+        "需验证多租户与读写分离逻辑"
+      ],
+      "followUps": [
+        "它与缩短事务边界相比，哪个优先？",
+        "连接池指标应如何调整告警阈值？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0040",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Spring Boot 4.1",
+        "SSRF",
+        "InetAddressFilter"
+      ],
+      "question": "Spring Boot 4.1 用 InetAddressFilter 防 SSRF 时，为什么只校验 URL 字符串不够？",
+      "aliases": [
+        "RestClient 访问用户提供的地址时，如何做纵深 SSRF 防护？"
+      ],
+      "answer": "SSRF 的危险在于服务端代替攻击者访问内网地址，仅校验 URL 字符串会被重定向、DNS 解析变化、域名绑定到私网 IP、不同 IP 表示形式等绕过。Spring Boot 4.1 的 InetAddressFilter 在自动配置的 HTTP 客户端连接层面按解析后的地址做黑白名单，校验点更接近真实连接，能覆盖 RestClient、WebClient 等统一出口。但它不是完整方案：还要限制协议与端口、控制重定向、设置超时和响应大小，并用网络策略隔离元数据服务与内网。白名单应按业务域名和地址段最小化，拒绝日志要告警，避免把过滤器配成形式上的全放行。",
+      "keyPoints": [
+        "字符串校验可被重定向与 DNS 绕过",
+        "按解析后地址在连接层过滤",
+        "同时限制协议端口与重定向",
+        "配合网络隔离与告警"
+      ],
+      "followUps": [
+        "DNS 重绑定攻击为什么难以只靠一次解析防住？",
+        "必须访问动态第三方地址时白名单如何维护？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0041",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Framework 7",
+        "ConcurrencyLimit",
+        "虚拟线程"
+      ],
+      "question": "虚拟线程让并发不再稀缺后，为什么 Spring Framework 7 的 @ConcurrencyLimit 反而更重要？",
+      "aliases": [
+        "虚拟线程场景下如何保护下游连接池与限流配额？"
+      ],
+      "answer": "虚拟线程降低的是等待成本，不会增加下游数据库连接、第三方配额或 CPU 算力。若入口无限制创建虚拟线程，瓶颈只会从线程池转移到连接池、锁竞争和下游过载，排队时间甚至更不可控。@ConcurrencyLimit 把某个方法的并发执行数显式封顶，相当于在业务边界做舱壁隔离，让超额请求快速失败或有序等待，保护稀缺资源。限额应按下游容量、单请求占用时长和优先级设定，并配合超时、熔断与指标告警。取舍在于限额太低浪费吞吐，太高失去保护，因此要用压测和线上饱和度持续校准，而非凭经验拍数。",
+      "keyPoints": [
+        "虚拟线程不增加下游容量",
+        "并发上限实现舱壁隔离",
+        "配合超时熔断与指标",
+        "限额需按饱和度校准"
+      ],
+      "followUps": [
+        "并发限制与信号量、连接池大小如何联动？",
+        "超额请求应排队还是快速失败？"
       ],
       "source": {
         "kind": "original"
