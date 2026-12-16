@@ -3,7 +3,7 @@
   "bankId": "java-zh-cn",
   "title": "Java 核心与并发",
   "language": "zh-CN",
-  "version": 5,
+  "version": 6,
   "questions": [
     {
       "aliases": [
@@ -1473,6 +1473,62 @@
       "followUps": [
         "静态 final 与实例 final 的处理有何不同？",
         "为什么修改 final 字段还会带来可见性问题？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0047",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 27",
+        "LazyConstant",
+        "预览特性"
+      ],
+      "question": "JDK 27 第三次预览的 LazyConstant 相比双重检查锁和静态初始化解决了什么，又为何仍不宜直接上生产？",
+      "aliases": [
+        "惰性常量与 final 字段有什么区别？"
+      ],
+      "answer": "LazyConstant 把计算函数在创建时固定，首次 get() 时至多计算一次，之后内容不可变，JVM 可像对待 final 常量那样做常量折叠等优化；它同时支持实例级惰性初始化，避免双重检查锁的易错写法和静态初始化把启动成本前置。JDK 27 已是第三次预览，移除了 isInitialized、orElse 并新增 Set.ofLazy，说明 API 仍在收敛，且编译与运行都要加 --enable-preview，预览字节码只适配对应版本。生产引入前要评估升级绑定、框架扫描与失败重试语义，适合先在启动路径做受控试点。",
+      "keyPoints": [
+        "首次访问至多计算一次，之后不可变且可被 JIT 优化",
+        "兼顾惰性初始化与常量语义，替代手写双重检查锁",
+        "第三次预览仍有 API 增删，需 --enable-preview",
+        "生产试点要评估版本绑定与计算失败语义"
+      ],
+      "followUps": [
+        "计算函数抛异常时，后续 get() 应如何处理？",
+        "List.ofLazy、Map.ofLazy 适合什么场景？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0048",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 27",
+        "PEM",
+        "java.security"
+      ],
+      "question": "JDK 27 第三次预览的 PEM 编解码 API 替代了哪些手写解析，处理私钥时要注意什么？",
+      "aliases": [
+        "PEMEncoder 与 PEMDecoder 如何使用？"
+      ],
+      "answer": "过去读 PEM 密钥证书常要手写去头尾、Base64 解码，再按类型构造 KeySpec 或证书工厂，容易在标签与算法匹配上出错。JEP 538 在 java.security 提供 PEMEncoder、PEMDecoder 与 BinaryEncodable，可直接把密钥、证书、CRL 与 PEM 文本互转，编码器还能用 withEncryption 加密私钥，解码器对应 withDecryption。注意它仍是预览 API，名称在第三次预览还有调整；私钥口令应来自密钥管理服务而非配置文件，解码外部 PEM 前要限制大小并校验期望类型，不能把能解析等同于可信任。",
+      "keyPoints": [
+        "标准 API 替代手写去头尾与 Base64 解析",
+        "覆盖密钥、证书、CRL 及私钥加解密",
+        "仍是预览特性，API 名称可能再变",
+        "口令来源、输入大小与类型校验不可省"
+      ],
+      "followUps": [
+        "PEM 标签与实际内容不一致时应如何处理？",
+        "它与直接使用 Bouncy Castle 的取舍是什么？"
       ],
       "source": {
         "kind": "original"

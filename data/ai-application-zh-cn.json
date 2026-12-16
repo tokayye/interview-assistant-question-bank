@@ -3,7 +3,7 @@
   "bankId": "ai-application-zh-cn",
   "title": "AI 应用开发",
   "language": "zh-CN",
-  "version": 4,
+  "version": 5,
   "questions": [
     {
       "id": "ai-application-zh-cn-0001",
@@ -2599,6 +2599,176 @@
       "followUps": [
         "如何构建能代表真实查询的 RAG 评测集？",
         "分块大小变化时为何也要重建索引？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0086",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring AI 2.1",
+        "Session API",
+        "ChatMemory"
+      ],
+      "question": "Spring AI 2.1 用 Session API 取代 ChatMemory 后，会话记忆的存储模型发生了什么本质变化？",
+      "aliases": [
+        "SessionMemoryAdvisor 与 MessageChatMemoryAdvisor 有何区别？"
+      ],
+      "answer": "2.1 把 ChatMemory 标记弃用、计划 3.0 移除，新 Session API 把会话存成只追加的事件日志，包含工具调用在内的每条消息都是带 id 与时间的事件，提示词从日志的活动视图组装，历史过长时在轮次边界做压缩，避免把工具调用与其结果拆开。相比旧的消息列表截断，事件日志可审计、可回放、能区分全量与视图，代价是存储增长与压缩策略要自己治理：要定保留期、压缩触发阈值与敏感内容脱敏，并验证压缩后关键事实不丢失。升级需与 Spring Boot 4.2 同步进行。",
+      "keyPoints": [
+        "会话改为只追加事件日志，可审计可回放",
+        "活动视图组装提示词，轮次边界压缩",
+        "压缩不拆工具调用与其结果",
+        "治理保留期、阈值与脱敏，随 Boot 4.2 升级"
+      ],
+      "followUps": [
+        "事件日志无限增长时如何做归档与删除？",
+        "压缩摘要出错时如何回退到原始事件？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0087",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI 2.1",
+        "DecisionModel",
+        "分类"
+      ],
+      "question": "Spring AI 2.1 新增 DecisionModel 后，哪些场景应从让聊天模型输出分类标签改为用决策模型？",
+      "aliases": [
+        "决策模型与结构化输出分类有何不同？"
+      ],
+      "answer": "DecisionModel 面向已知结果集的选择：是或否、若干类别、量表等级，并返回每个结果的概率。相比让聊天模型自由生成标签再解析，它把输出空间收紧为枚举加置信度，便于设阈值走人工复核、做校准评估与成本统计，适合意图路由、内容审核分级、工单打标等高频判定。代价是灵活性下降：类别体系变化要改配置并重新评估，开放式生成与需要理由说明的场景仍应用聊天模型。落地要先用标注集测准确率与概率校准，不能把返回的概率直接当真实置信度。",
+      "keyPoints": [
+        "面向已知结果集，返回各结果概率",
+        "便于阈值复核、校准评估与成本统计",
+        "适合路由、审核分级、打标等高频判定",
+        "先用标注集验证准确率与概率校准"
+      ],
+      "followUps": [
+        "概率不校准时阈值策略会出什么问题？",
+        "类别频繁变化时如何版本化决策配置？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0088",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI 2.1",
+        "VectorStore",
+        "upsert",
+        "Embedding"
+      ],
+      "question": "Spring AI 2.1 的 VectorStore.upsert 与自带向量检索适合什么场景，接入时要防哪些不一致？",
+      "aliases": [
+        "自己算好 Embedding 再写入向量库要注意什么？"
+      ],
+      "answer": "2.1 新增 upsert，可把外部算好的向量与文档一同写入并按 id 替换，检索也能直接传查询向量，绕过向量库绑定的 Embedding 模型。这适合离线批处理统一向量化、多模型灰度对比、或向量由上游系统产出的架构，把在线服务与模型供应商解耦。风险在一致性：写入与查询必须同模型、同维度、同归一化方式，元数据里要记录模型版本与生成时间；upsert 的替换语义还要确认旧分块是否被清掉，避免新旧内容混检。切换模型时仍应新旧索引并行、评估后再切流量。",
+      "keyPoints": [
+        "支持外部向量写入替换与按向量检索",
+        "适合离线向量化与多模型灰度解耦",
+        "写入查询须同模型同维度同归一化",
+        "元数据记录模型版本，确认旧分块清理"
+      ],
+      "followUps": [
+        "如何验证 upsert 后没有残留旧分块？",
+        "多模型并行索引的流量切换如何做？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0089",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Spring AI 2.1",
+        "工具确认",
+        "人工审批",
+        "Agent"
+      ],
+      "question": "Spring AI 2.1 的工具调用确认机制暂停循环等人工批准时，服务端要补齐哪些状态与安全设计？",
+      "aliases": [
+        "Agent 执行写操作前如何加人工审批？"
+      ],
+      "answer": "该机制在工具真正执行前暂停调用循环，把待执行调用交给人批准，适合退款、发信、改配置等不可逆写操作。框架只提供暂停点，服务端要补：审批单要绑定会话、工具名与参数快照并防篡改，设过期时间，批准后执行前重新校验权限与业务状态，因为等待期间数据可能已变；同一调用要防重复批准与重复执行，用幂等键兜底。还要设计拒绝、超时与无人处理时的回退话术，并把申请、批准、执行结果全程审计。只读工具不应走审批，否则会拖垮体验并训练用户无脑点同意。",
+      "keyPoints": [
+        "执行前暂停循环，适合不可逆写操作",
+        "审批单绑定参数快照并设过期",
+        "批准后重验权限状态，幂等防重复执行",
+        "全程审计，拒绝超时有回退设计"
+      ],
+      "followUps": [
+        "审批等待期间会话上下文如何恢复？",
+        "如何防止审批人被参数展示误导？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0090",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI 2.1",
+        "MessagePart",
+        "推理内容"
+      ],
+      "question": "Spring AI 2.1 把消息内容改为有序 MessagePart 列表后，对多轮工具调用与供应商迁移有什么影响？",
+      "aliases": [
+        "TextPart、ReasoningPart、ToolCallPart 是什么？"
+      ],
+      "answer": "2.1 让 AssistantMessage 与 UserMessage 以有序的 MessagePart 列表承载内容，文本、推理、工具调用、工具结果与媒体各成一部分，流式分片也能按索引重组。这样供应商特有的推理块与工具调用在多轮往返中不再被压平丢失，历史回放更忠实；代价是自研 ChatModel、消息持久化与日志脱敏都要按 part 处理，老代码只取文本的方法可能漏掉工具与媒体部分。迁移时要盘点所有读消息的代码，明确推理内容是否落库、是否回传给其他供应商，避免把某家的推理块原样塞给另一家造成报错或泄露。",
+      "keyPoints": [
+        "内容拆为有序 part，保留推理与工具信息",
+        "多轮回放更忠实，流式可按索引重组",
+        "自研模型与持久化需按 part 改造",
+        "推理内容落库与跨供应商回传要定策略"
+      ],
+      "followUps": [
+        "只取文本的旧代码会漏掉什么？",
+        "推理 part 的日志脱敏应如何做？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0091",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "LangChain4j 1.24",
+        "Agentic",
+        "异步 Agent"
+      ],
+      "question": "LangChain4j 1.24 中未被读取输出的异步 Agent 改为 fire-and-forget 后，编排设计要注意什么？",
+      "aliases": [
+        "langchain4j-agentic 的 async 语义变化是什么？"
+      ],
+      "answer": "1.24 的 agentic 模块仍是 beta，其行为变更是：async Agent 若输出不被编排系统读取，就以 fire-and-forget 方式运行，调用立即返回且其失败不再传回调用方；要等待结果必须读取其输出键或去掉 async。这让并行旁路任务更轻，但也把失败变静默：通知、写审计等旁路 Agent 必须自带重试、死信与告警，不能假设主流程会感知。设计时要逐个标注每个异步 Agent 是主线依赖还是旁路，旁路也要有超时与幂等；beta 模块升级前应跑编排回归测试，确认语义变化没有改变既有流程的完成时机。",
+      "keyPoints": [
+        "未读输出的 async Agent 不再阻塞与回传失败",
+        "主线依赖须读输出键或取消 async",
+        "旁路任务自带重试、死信与告警",
+        "beta 模块升级要跑编排回归测试"
+      ],
+      "followUps": [
+        "如何观测 fire-and-forget Agent 的完成情况？",
+        "AgenticScope 的状态清理与记忆回收有何关系？"
       ],
       "source": {
         "kind": "original"

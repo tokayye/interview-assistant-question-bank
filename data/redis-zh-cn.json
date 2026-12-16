@@ -3,7 +3,7 @@
   "bankId": "redis-zh-cn",
   "title": "Redis 缓存实践",
   "language": "zh-CN",
-  "version": 3,
+  "version": 4,
   "questions": [
     {
       "aliases": [
@@ -1047,6 +1047,34 @@
       "followUps": [
         "哨兵判定主节点下线的流程是怎样的？",
         "如何监控主从复制延迟？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "redis-zh-cn-0035",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.1",
+        "@RedisListener",
+        "Pub/Sub"
+      ],
+      "question": "Spring Boot 4.1 自动配置 @RedisListener 后，用 Redis Pub/Sub 做业务消息仍有哪些可靠性边界？",
+      "aliases": [
+        "@RedisListener 与手写 RedisMessageListenerContainer 有何区别？"
+      ],
+      "answer": "4.1 在没有自定义 RedisMessageListenerContainer 时自动注册默认容器，bean 方法加 @RedisListener 即可订阅频道，省去样板装配。但 Pub/Sub 本身是即发即弃：订阅者离线、重启或处理抛异常时消息直接丢失，没有确认、重试、死信与消费位点，多实例还会各自收到一份。因此它只适合缓存失效、配置刷新等可丢且幂等的通知；订单、支付等不可丢事件应改用 Stream 的消费组或专业消息队列。还要给监听方法加异常隔离与指标，避免一条坏消息拖垮容器线程。",
+      "keyPoints": [
+        "自动注册默认监听容器，减少装配样板",
+        "Pub/Sub 无确认重试，离线即丢消息",
+        "只适合可丢、幂等的通知类场景",
+        "不可丢事件改用 Stream 消费组或 MQ"
+      ],
+      "followUps": [
+        "多实例部署时如何避免重复处理同一通知？",
+        "监听方法抛异常时容器会如何表现？"
       ],
       "source": {
         "kind": "original"
