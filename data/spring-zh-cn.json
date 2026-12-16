@@ -3,7 +3,7 @@
   "bankId": "spring-zh-cn",
   "title": "Spring 与 Spring Boot",
   "language": "zh-CN",
-  "version": 4,
+  "version": 5,
   "questions": [
     {
       "aliases": [
@@ -1223,6 +1223,120 @@
       "followUps": [
         "并发限制与信号量、连接池大小如何联动？",
         "超额请求应排队还是快速失败？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0042",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.1",
+        "@Async",
+        "上下文传播",
+        "Micrometer"
+      ],
+      "question": "Spring Boot 4.1 让 @Async 自动传播 Micrometer 上下文后，旧的 TaskDecorator 应如何清理与验证？",
+      "aliases": [
+        "异步方法里 traceId 丢失怎么办？"
+      ],
+      "answer": "4.1 通过 spring.task.execution.propagate-context 让 @Async 执行时自动带上调用方的 Micrometer 观察上下文，trace 与 baggage 不再依赖手写 TaskDecorator 拷贝。迁移时先盘点现有装饰器：只做上下文传播的可删除，兼做租户、审计或线程池指标的要保留并明确顺序，避免双重传播导致上下文被覆盖或串话。验证要覆盖成功、异常与嵌套异步三条路径，检查子任务 span 的父子关系和日志中的 traceId，并确认虚拟线程与平台线程执行器行为一致。上下文传播不等于事务传播，事务边界仍需单独设计。",
+      "keyPoints": [
+        "自动传播观察上下文，减少手写 TaskDecorator",
+        "清理前区分纯传播与租户审计等附加职责",
+        "验证成功、异常、嵌套异步的 span 父子关系",
+        "上下文传播不替代事务边界设计"
+      ],
+      "followUps": [
+        "baggage 里放租户标识有什么风险？",
+        "@Async 与 CompletableFuture 链式调用的传播有何不同？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0043",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.1",
+        "JPA",
+        "启动优化"
+      ],
+      "question": "Spring Boot 4.1 的 spring.jpa.bootstrap 异步初始化 JPA 能缩短启动时间，什么情况下反而会埋坑？",
+      "aliases": [
+        "大型 JPA 模型启动慢如何优化？"
+      ],
+      "answer": "该配置把 Spring Data JPA 的仓库与实体模型引导放到后台线程，应用主线程可更早完成启动，对实体多、仓库多的服务收益明显。风险在于就绪语义被拆开：端口已监听不代表 JPA 已可用，首批请求可能阻塞等待或失败；引导期错误也从启动失败变成运行时暴露，健康检查若不包含 JPA 状态会误报健康。落地时要把 readiness 探针与 JPA 完成状态绑定，压测冷启动首批请求延迟，并确认迁移脚本、二级缓存预热等依赖顺序。模型不大的服务收益有限，不值得增加这层不确定性。",
+      "keyPoints": [
+        "后台引导 JPA 模型，缩短主线程启动时间",
+        "端口监听不等于 JPA 就绪，需绑定 readiness",
+        "引导错误延后暴露，健康检查要覆盖",
+        "评估首批请求延迟与迁移、预热的依赖顺序"
+      ],
+      "followUps": [
+        "如何区分 liveness 与 readiness 在此场景的职责？",
+        "与 AOT 缓存、懒加载相比如何选？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0044",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Framework 7.1",
+        "RestTemplate",
+        "RestClient",
+        "迁移"
+      ],
+      "question": "Spring Framework 7.1 把 RestTemplate 标记为待移除后，存量服务应如何分阶段迁移到 RestClient？",
+      "aliases": [
+        "RestTemplate 被弃用后要马上改吗？"
+      ],
+      "answer": "7.1 对 RestTemplate 加了 forRemoval 的弃用标记，计划在 Framework 8.0 移除，Boot 4.2 同步弃用 RestTemplateBuilder 与 TestRestTemplate；现在仍可运行，不必大爆炸重写。合理路径是先用 RestClient.create(restTemplate) 复用既有配置承接新代码，再按调用量逐个迁移，注意两者在 URI 变量编码、错误处理与拦截器挂载点上的细微差异，迁移前后用契约测试对拍状态码与请求头。测试侧同步转向 RestTestClient，并把弃用警告纳入 CI 统计，防止新增存量。",
+      "keyPoints": [
+        "7.1 弃用待移除、8.0 计划删除，非立即失效",
+        "先复用旧配置承接新代码，再逐个迁移",
+        "对拍 URI 编码、错误处理与拦截器差异",
+        "测试转 RestTestClient，CI 跟踪弃用警告"
+      ],
+      "followUps": [
+        "RestClient 与 WebClient 的选型边界是什么？",
+        "如何盘点全仓 RestTemplate 的实际调用面？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0045",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Framework 7",
+        "API 版本管理",
+        "Spring MVC"
+      ],
+      "question": "Spring Framework 7 内置 API 版本管理后，版本策略应如何选型才能避免客户端兼容事故？",
+      "aliases": [
+        "@GetMapping 的 version 属性怎么用？"
+      ],
+      "answer": "Framework 7 让 MVC 与 WebFlux 原生支持 API 版本：映射上声明 version，框架按路径、请求头、查询参数或媒体类型等策略选方法，并提供弃用提示。选型先看客户端形态：公开 API 适合路径版本，直观且易缓存；内部服务可用请求头版本保持 URL 稳定，但要确保网关与日志能透传记录。必须预先定义未带版本、带未知版本时的默认与报错行为，约定版本生命周期与下线通知，并用契约测试覆盖每个受支持版本。版本管理解决的是路由分发，字段级兼容仍靠 DTO 设计与灰度发布。",
+      "keyPoints": [
+        "映射声明 version，框架按策略路由",
+        "公开 API 偏路径版本，内部服务可用请求头",
+        "定义缺省与未知版本的行为和下线流程",
+        "字段兼容仍需 DTO 设计与灰度配合"
+      ],
+      "followUps": [
+        "媒体类型版本与请求头版本各有什么坑？",
+        "如何统计旧版本调用量以决定下线时机？"
       ],
       "source": {
         "kind": "original"

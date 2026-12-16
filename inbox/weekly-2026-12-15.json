@@ -1,0 +1,420 @@
+{
+  "schemaVersion": 1,
+  "bankId": "weekly-2026-12-15",
+  "version": 1,
+  "title": "每周新题 2026-12-15",
+  "language": "zh-CN",
+  "questions": [
+    {
+      "id": "weekly-2026-12-15-0001",
+      "category": "computer-network",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "JDK 27",
+        "TLS 1.3",
+        "后量子",
+        "ML-KEM"
+      ],
+      "question": "JDK 27 默认启用 TLS 1.3 后量子混合密钥交换后，升级时要验证哪些兼容性与安全边界？",
+      "aliases": [
+        "X25519MLKEM768 默认开启意味着什么？"
+      ],
+      "answer": "JDK 27 的 JEP 527 让 TLS 1.3 默认优先协商 X25519MLKEM768，把经典 X25519 与后量子 ML-KEM 组合，任一算法未被攻破时仍有保护，主要防的是先抓包、后解密。工程上不能只看握手成功：要验证对端、中间设备与负载均衡是否支持更大的 ClientHello，监控握手失败率、延迟与回退到经典组别的比例；证书与身份认证并未后量子化，签名算法仍是经典体系。合规场景还要记录实际协商组别，并保留通过 TLS 配置调整组别顺序的回滚手段。",
+      "keyPoints": [
+        "混合交换组合 X25519 与 ML-KEM，防先抓包后解密",
+        "验证对端与中间设备对更大握手消息的兼容性",
+        "证书签名仍是经典算法，不等于全链路后量子",
+        "监控协商组别、回退比例并保留回滚配置"
+      ],
+      "followUps": [
+        "如何确认一次连接实际协商的是哪一组别？",
+        "只升级客户端、不升级服务端时收益还剩多少？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0002",
+      "category": "java",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 27",
+        "LazyConstant",
+        "预览特性"
+      ],
+      "question": "JDK 27 第三次预览的 LazyConstant 相比双重检查锁和静态初始化解决了什么，又为何仍不宜直接上生产？",
+      "aliases": [
+        "惰性常量与 final 字段有什么区别？"
+      ],
+      "answer": "LazyConstant 把计算函数在创建时固定，首次 get() 时至多计算一次，之后内容不可变，JVM 可像对待 final 常量那样做常量折叠等优化；它同时支持实例级惰性初始化，避免双重检查锁的易错写法和静态初始化把启动成本前置。JDK 27 已是第三次预览，移除了 isInitialized、orElse 并新增 Set.ofLazy，说明 API 仍在收敛，且编译与运行都要加 --enable-preview，预览字节码只适配对应版本。生产引入前要评估升级绑定、框架扫描与失败重试语义，适合先在启动路径做受控试点。",
+      "keyPoints": [
+        "首次访问至多计算一次，之后不可变且可被 JIT 优化",
+        "兼顾惰性初始化与常量语义，替代手写双重检查锁",
+        "第三次预览仍有 API 增删，需 --enable-preview",
+        "生产试点要评估版本绑定与计算失败语义"
+      ],
+      "followUps": [
+        "计算函数抛异常时，后续 get() 应如何处理？",
+        "List.ofLazy、Map.ofLazy 适合什么场景？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0003",
+      "category": "java",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 27",
+        "PEM",
+        "java.security"
+      ],
+      "question": "JDK 27 第三次预览的 PEM 编解码 API 替代了哪些手写解析，处理私钥时要注意什么？",
+      "aliases": [
+        "PEMEncoder 与 PEMDecoder 如何使用？"
+      ],
+      "answer": "过去读 PEM 密钥证书常要手写去头尾、Base64 解码，再按类型构造 KeySpec 或证书工厂，容易在标签与算法匹配上出错。JEP 538 在 java.security 提供 PEMEncoder、PEMDecoder 与 BinaryEncodable，可直接把密钥、证书、CRL 与 PEM 文本互转，编码器还能用 withEncryption 加密私钥，解码器对应 withDecryption。注意它仍是预览 API，名称在第三次预览还有调整；私钥口令应来自密钥管理服务而非配置文件，解码外部 PEM 前要限制大小并校验期望类型，不能把能解析等同于可信任。",
+      "keyPoints": [
+        "标准 API 替代手写去头尾与 Base64 解析",
+        "覆盖密钥、证书、CRL 及私钥加解密",
+        "仍是预览特性，API 名称可能再变",
+        "口令来源、输入大小与类型校验不可省"
+      ],
+      "followUps": [
+        "PEM 标签与实际内容不一致时应如何处理？",
+        "它与直接使用 Bouncy Castle 的取舍是什么？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0004",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.1",
+        "@Async",
+        "上下文传播",
+        "Micrometer"
+      ],
+      "question": "Spring Boot 4.1 让 @Async 自动传播 Micrometer 上下文后，旧的 TaskDecorator 应如何清理与验证？",
+      "aliases": [
+        "异步方法里 traceId 丢失怎么办？"
+      ],
+      "answer": "4.1 通过 spring.task.execution.propagate-context 让 @Async 执行时自动带上调用方的 Micrometer 观察上下文，trace 与 baggage 不再依赖手写 TaskDecorator 拷贝。迁移时先盘点现有装饰器：只做上下文传播的可删除，兼做租户、审计或线程池指标的要保留并明确顺序，避免双重传播导致上下文被覆盖或串话。验证要覆盖成功、异常与嵌套异步三条路径，检查子任务 span 的父子关系和日志中的 traceId，并确认虚拟线程与平台线程执行器行为一致。上下文传播不等于事务传播，事务边界仍需单独设计。",
+      "keyPoints": [
+        "自动传播观察上下文，减少手写 TaskDecorator",
+        "清理前区分纯传播与租户审计等附加职责",
+        "验证成功、异常、嵌套异步的 span 父子关系",
+        "上下文传播不替代事务边界设计"
+      ],
+      "followUps": [
+        "baggage 里放租户标识有什么风险？",
+        "@Async 与 CompletableFuture 链式调用的传播有何不同？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0005",
+      "category": "spring",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.1",
+        "JPA",
+        "启动优化"
+      ],
+      "question": "Spring Boot 4.1 的 spring.jpa.bootstrap 异步初始化 JPA 能缩短启动时间，什么情况下反而会埋坑？",
+      "aliases": [
+        "大型 JPA 模型启动慢如何优化？"
+      ],
+      "answer": "该配置把 Spring Data JPA 的仓库与实体模型引导放到后台线程，应用主线程可更早完成启动，对实体多、仓库多的服务收益明显。风险在于就绪语义被拆开：端口已监听不代表 JPA 已可用，首批请求可能阻塞等待或失败；引导期错误也从启动失败变成运行时暴露，健康检查若不包含 JPA 状态会误报健康。落地时要把 readiness 探针与 JPA 完成状态绑定，压测冷启动首批请求延迟，并确认迁移脚本、二级缓存预热等依赖顺序。模型不大的服务收益有限，不值得增加这层不确定性。",
+      "keyPoints": [
+        "后台引导 JPA 模型，缩短主线程启动时间",
+        "端口监听不等于 JPA 就绪，需绑定 readiness",
+        "引导错误延后暴露，健康检查要覆盖",
+        "评估首批请求延迟与迁移、预热的依赖顺序"
+      ],
+      "followUps": [
+        "如何区分 liveness 与 readiness 在此场景的职责？",
+        "与 AOT 缓存、懒加载相比如何选？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0006",
+      "category": "redis",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.1",
+        "@RedisListener",
+        "Pub/Sub"
+      ],
+      "question": "Spring Boot 4.1 自动配置 @RedisListener 后，用 Redis Pub/Sub 做业务消息仍有哪些可靠性边界？",
+      "aliases": [
+        "@RedisListener 与手写 RedisMessageListenerContainer 有何区别？"
+      ],
+      "answer": "4.1 在没有自定义 RedisMessageListenerContainer 时自动注册默认容器，bean 方法加 @RedisListener 即可订阅频道，省去样板装配。但 Pub/Sub 本身是即发即弃：订阅者离线、重启或处理抛异常时消息直接丢失，没有确认、重试、死信与消费位点，多实例还会各自收到一份。因此它只适合缓存失效、配置刷新等可丢且幂等的通知；订单、支付等不可丢事件应改用 Stream 的消费组或专业消息队列。还要给监听方法加异常隔离与指标，避免一条坏消息拖垮容器线程。",
+      "keyPoints": [
+        "自动注册默认监听容器，减少装配样板",
+        "Pub/Sub 无确认重试，离线即丢消息",
+        "只适合可丢、幂等的通知类场景",
+        "不可丢事件改用 Stream 消费组或 MQ"
+      ],
+      "followUps": [
+        "多实例部署时如何避免重复处理同一通知？",
+        "监听方法抛异常时容器会如何表现？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0007",
+      "category": "spring",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Framework 7.1",
+        "RestTemplate",
+        "RestClient",
+        "迁移"
+      ],
+      "question": "Spring Framework 7.1 把 RestTemplate 标记为待移除后，存量服务应如何分阶段迁移到 RestClient？",
+      "aliases": [
+        "RestTemplate 被弃用后要马上改吗？"
+      ],
+      "answer": "7.1 对 RestTemplate 加了 forRemoval 的弃用标记，计划在 Framework 8.0 移除，Boot 4.2 同步弃用 RestTemplateBuilder 与 TestRestTemplate；现在仍可运行，不必大爆炸重写。合理路径是先用 RestClient.create(restTemplate) 复用既有配置承接新代码，再按调用量逐个迁移，注意两者在 URI 变量编码、错误处理与拦截器挂载点上的细微差异，迁移前后用契约测试对拍状态码与请求头。测试侧同步转向 RestTestClient，并把弃用警告纳入 CI 统计，防止新增存量。",
+      "keyPoints": [
+        "7.1 弃用待移除、8.0 计划删除，非立即失效",
+        "先复用旧配置承接新代码，再逐个迁移",
+        "对拍 URI 编码、错误处理与拦截器差异",
+        "测试转 RestTestClient，CI 跟踪弃用警告"
+      ],
+      "followUps": [
+        "RestClient 与 WebClient 的选型边界是什么？",
+        "如何盘点全仓 RestTemplate 的实际调用面？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0008",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Framework 7",
+        "API 版本管理",
+        "Spring MVC"
+      ],
+      "question": "Spring Framework 7 内置 API 版本管理后，版本策略应如何选型才能避免客户端兼容事故？",
+      "aliases": [
+        "@GetMapping 的 version 属性怎么用？"
+      ],
+      "answer": "Framework 7 让 MVC 与 WebFlux 原生支持 API 版本：映射上声明 version，框架按路径、请求头、查询参数或媒体类型等策略选方法，并提供弃用提示。选型先看客户端形态：公开 API 适合路径版本，直观且易缓存；内部服务可用请求头版本保持 URL 稳定，但要确保网关与日志能透传记录。必须预先定义未带版本、带未知版本时的默认与报错行为，约定版本生命周期与下线通知，并用契约测试覆盖每个受支持版本。版本管理解决的是路由分发，字段级兼容仍靠 DTO 设计与灰度发布。",
+      "keyPoints": [
+        "映射声明 version，框架按策略路由",
+        "公开 API 偏路径版本，内部服务可用请求头",
+        "定义缺省与未知版本的行为和下线流程",
+        "字段兼容仍需 DTO 设计与灰度配合"
+      ],
+      "followUps": [
+        "媒体类型版本与请求头版本各有什么坑？",
+        "如何统计旧版本调用量以决定下线时机？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0009",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring AI 2.1",
+        "Session API",
+        "ChatMemory"
+      ],
+      "question": "Spring AI 2.1 用 Session API 取代 ChatMemory 后，会话记忆的存储模型发生了什么本质变化？",
+      "aliases": [
+        "SessionMemoryAdvisor 与 MessageChatMemoryAdvisor 有何区别？"
+      ],
+      "answer": "2.1 把 ChatMemory 标记弃用、计划 3.0 移除，新 Session API 把会话存成只追加的事件日志，包含工具调用在内的每条消息都是带 id 与时间的事件，提示词从日志的活动视图组装，历史过长时在轮次边界做压缩，避免把工具调用与其结果拆开。相比旧的消息列表截断，事件日志可审计、可回放、能区分全量与视图，代价是存储增长与压缩策略要自己治理：要定保留期、压缩触发阈值与敏感内容脱敏，并验证压缩后关键事实不丢失。升级需与 Spring Boot 4.2 同步进行。",
+      "keyPoints": [
+        "会话改为只追加事件日志，可审计可回放",
+        "活动视图组装提示词，轮次边界压缩",
+        "压缩不拆工具调用与其结果",
+        "治理保留期、阈值与脱敏，随 Boot 4.2 升级"
+      ],
+      "followUps": [
+        "事件日志无限增长时如何做归档与删除？",
+        "压缩摘要出错时如何回退到原始事件？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0010",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI 2.1",
+        "DecisionModel",
+        "分类"
+      ],
+      "question": "Spring AI 2.1 新增 DecisionModel 后，哪些场景应从让聊天模型输出分类标签改为用决策模型？",
+      "aliases": [
+        "决策模型与结构化输出分类有何不同？"
+      ],
+      "answer": "DecisionModel 面向已知结果集的选择：是或否、若干类别、量表等级，并返回每个结果的概率。相比让聊天模型自由生成标签再解析，它把输出空间收紧为枚举加置信度，便于设阈值走人工复核、做校准评估与成本统计，适合意图路由、内容审核分级、工单打标等高频判定。代价是灵活性下降：类别体系变化要改配置并重新评估，开放式生成与需要理由说明的场景仍应用聊天模型。落地要先用标注集测准确率与概率校准，不能把返回的概率直接当真实置信度。",
+      "keyPoints": [
+        "面向已知结果集，返回各结果概率",
+        "便于阈值复核、校准评估与成本统计",
+        "适合路由、审核分级、打标等高频判定",
+        "先用标注集验证准确率与概率校准"
+      ],
+      "followUps": [
+        "概率不校准时阈值策略会出什么问题？",
+        "类别频繁变化时如何版本化决策配置？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0011",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI 2.1",
+        "VectorStore",
+        "upsert",
+        "Embedding"
+      ],
+      "question": "Spring AI 2.1 的 VectorStore.upsert 与自带向量检索适合什么场景，接入时要防哪些不一致？",
+      "aliases": [
+        "自己算好 Embedding 再写入向量库要注意什么？"
+      ],
+      "answer": "2.1 新增 upsert，可把外部算好的向量与文档一同写入并按 id 替换，检索也能直接传查询向量，绕过向量库绑定的 Embedding 模型。这适合离线批处理统一向量化、多模型灰度对比、或向量由上游系统产出的架构，把在线服务与模型供应商解耦。风险在一致性：写入与查询必须同模型、同维度、同归一化方式，元数据里要记录模型版本与生成时间；upsert 的替换语义还要确认旧分块是否被清掉，避免新旧内容混检。切换模型时仍应新旧索引并行、评估后再切流量。",
+      "keyPoints": [
+        "支持外部向量写入替换与按向量检索",
+        "适合离线向量化与多模型灰度解耦",
+        "写入查询须同模型同维度同归一化",
+        "元数据记录模型版本，确认旧分块清理"
+      ],
+      "followUps": [
+        "如何验证 upsert 后没有残留旧分块？",
+        "多模型并行索引的流量切换如何做？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0012",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Spring AI 2.1",
+        "工具确认",
+        "人工审批",
+        "Agent"
+      ],
+      "question": "Spring AI 2.1 的工具调用确认机制暂停循环等人工批准时，服务端要补齐哪些状态与安全设计？",
+      "aliases": [
+        "Agent 执行写操作前如何加人工审批？"
+      ],
+      "answer": "该机制在工具真正执行前暂停调用循环，把待执行调用交给人批准，适合退款、发信、改配置等不可逆写操作。框架只提供暂停点，服务端要补：审批单要绑定会话、工具名与参数快照并防篡改，设过期时间，批准后执行前重新校验权限与业务状态，因为等待期间数据可能已变；同一调用要防重复批准与重复执行，用幂等键兜底。还要设计拒绝、超时与无人处理时的回退话术，并把申请、批准、执行结果全程审计。只读工具不应走审批，否则会拖垮体验并训练用户无脑点同意。",
+      "keyPoints": [
+        "执行前暂停循环，适合不可逆写操作",
+        "审批单绑定参数快照并设过期",
+        "批准后重验权限状态，幂等防重复执行",
+        "全程审计，拒绝超时有回退设计"
+      ],
+      "followUps": [
+        "审批等待期间会话上下文如何恢复？",
+        "如何防止审批人被参数展示误导？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0013",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI 2.1",
+        "MessagePart",
+        "推理内容"
+      ],
+      "question": "Spring AI 2.1 把消息内容改为有序 MessagePart 列表后，对多轮工具调用与供应商迁移有什么影响？",
+      "aliases": [
+        "TextPart、ReasoningPart、ToolCallPart 是什么？"
+      ],
+      "answer": "2.1 让 AssistantMessage 与 UserMessage 以有序的 MessagePart 列表承载内容，文本、推理、工具调用、工具结果与媒体各成一部分，流式分片也能按索引重组。这样供应商特有的推理块与工具调用在多轮往返中不再被压平丢失，历史回放更忠实；代价是自研 ChatModel、消息持久化与日志脱敏都要按 part 处理，老代码只取文本的方法可能漏掉工具与媒体部分。迁移时要盘点所有读消息的代码，明确推理内容是否落库、是否回传给其他供应商，避免把某家的推理块原样塞给另一家造成报错或泄露。",
+      "keyPoints": [
+        "内容拆为有序 part，保留推理与工具信息",
+        "多轮回放更忠实，流式可按索引重组",
+        "自研模型与持久化需按 part 改造",
+        "推理内容落库与跨供应商回传要定策略"
+      ],
+      "followUps": [
+        "只取文本的旧代码会漏掉什么？",
+        "推理 part 的日志脱敏应如何做？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-15-0014",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "LangChain4j 1.24",
+        "Agentic",
+        "异步 Agent"
+      ],
+      "question": "LangChain4j 1.24 中未被读取输出的异步 Agent 改为 fire-and-forget 后，编排设计要注意什么？",
+      "aliases": [
+        "langchain4j-agentic 的 async 语义变化是什么？"
+      ],
+      "answer": "1.24 的 agentic 模块仍是 beta，其行为变更是：async Agent 若输出不被编排系统读取，就以 fire-and-forget 方式运行，调用立即返回且其失败不再传回调用方；要等待结果必须读取其输出键或去掉 async。这让并行旁路任务更轻，但也把失败变静默：通知、写审计等旁路 Agent 必须自带重试、死信与告警，不能假设主流程会感知。设计时要逐个标注每个异步 Agent 是主线依赖还是旁路，旁路也要有超时与幂等；beta 模块升级前应跑编排回归测试，确认语义变化没有改变既有流程的完成时机。",
+      "keyPoints": [
+        "未读输出的 async Agent 不再阻塞与回传失败",
+        "主线依赖须读输出键或取消 async",
+        "旁路任务自带重试、死信与告警",
+        "beta 模块升级要跑编排回归测试"
+      ],
+      "followUps": [
+        "如何观测 fire-and-forget Agent 的完成情况？",
+        "AgenticScope 的状态清理与记忆回收有何关系？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    }
+  ]
+}
