@@ -3,7 +3,7 @@
   "bankId": "java-zh-cn",
   "title": "Java 核心与并发",
   "language": "zh-CN",
-  "version": 6,
+  "version": 7,
   "questions": [
     {
       "aliases": [
@@ -1533,6 +1533,35 @@
       "source": {
         "kind": "original"
       }
+    },
+    {
+      "aliases": [
+        "value class 与普通 class 的 == 语义有何不同？",
+        "包装类变成值类后 synchronized 会怎样？"
+      ],
+      "answer": "值类实例只由字段状态区分，不保证唯一内存身份：同类且字段相等时 == 为真，类与字段隐式 final、不可变，也不能对它加锁，预览下 Integer、Optional、多数 java.time 类型都会成为值类。收益是 JVM 可把引用扁平化进字段或数组、或标量化到寄存器，减少对象头与间接访问；但扁平化是尽力而为、受大小限制，泛型特化与非空受限类型不在 JDK 28 范围。工程上要审计依赖身份的代码，如 synchronized(包装类)、IdentityHashMap、== 判空式缓存；且预览需 --enable-preview 编译与运行，类文件绑定版本，只适合实验与兼容性预检。",
+      "difficulty": "hard",
+      "followUps": [
+        "Objects.hasIdentity 与 IdentityException 分别解决什么问题？",
+        "为什么 ArrayList<Point> 不会因此自动变成连续内存？"
+      ],
+      "id": "java-zh-cn-0049",
+      "keyPoints": [
+        "无身份、不可变、== 按状态比较",
+        "预览下包装类/Optional/java.time 成为值类",
+        "扁平化与标量化是优化机会而非保证",
+        "审计加锁与身份敏感用法"
+      ],
+      "question": "JDK 28 预览的值类（JEP 401）为什么说实例没有身份，这会改变哪些现有代码的语义？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "JDK 28",
+        "Valhalla",
+        "值类"
+      ],
+      "type": "technical"
     }
   ]
 }

@@ -1,0 +1,410 @@
+{
+  "schemaVersion": 1,
+  "bankId": "weekly-2026-12-16",
+  "version": 1,
+  "title": "每周新题 2026-12-16",
+  "language": "zh-CN",
+  "questions": [
+    {
+      "id": "weekly-2026-12-16-0001",
+      "category": "java",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "JDK 28",
+        "Valhalla",
+        "值类"
+      ],
+      "question": "JDK 28 预览的值类（JEP 401）为什么说实例没有身份，这会改变哪些现有代码的语义？",
+      "aliases": [
+        "value class 与普通 class 的 == 语义有何不同？",
+        "包装类变成值类后 synchronized 会怎样？"
+      ],
+      "answer": "值类实例只由字段状态区分，不保证唯一内存身份：同类且字段相等时 == 为真，类与字段隐式 final、不可变，也不能对它加锁，预览下 Integer、Optional、多数 java.time 类型都会成为值类。收益是 JVM 可把引用扁平化进字段或数组、或标量化到寄存器，减少对象头与间接访问；但扁平化是尽力而为、受大小限制，泛型特化与非空受限类型不在 JDK 28 范围。工程上要审计依赖身份的代码，如 synchronized(包装类)、IdentityHashMap、== 判空式缓存；且预览需 --enable-preview 编译与运行，类文件绑定版本，只适合实验与兼容性预检。",
+      "keyPoints": [
+        "无身份、不可变、== 按状态比较",
+        "预览下包装类/Optional/java.time 成为值类",
+        "扁平化与标量化是优化机会而非保证",
+        "审计加锁与身份敏感用法"
+      ],
+      "followUps": [
+        "Objects.hasIdentity 与 IdentityException 分别解决什么问题？",
+        "为什么 ArrayList<Point> 不会因此自动变成连续内存？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0002",
+      "category": "java",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 27",
+        "模式匹配",
+        "预览特性"
+      ],
+      "question": "JDK 27 第五次预览的原始类型模式解决了模式匹配的什么缺口，匹配语义要注意什么？",
+      "aliases": [
+        "instanceof 和 switch 里写原始类型模式有什么用？"
+      ],
+      "answer": "此前模式匹配主要面向引用类型，原始值进入 instanceof、switch 仍要靠装箱或手写范围判断。原始类型模式让基本类型也能参与模式与 switch 分支，关键语义是无损才匹配：例如 long 值能无损放入 int 时才命中 int 模式，溢出则不命中，而不是像强制转换那样截断。这使数值分发、协议字段解析等代码更声明式，也减少装箱。取舍在于它在 JDK 27 仍是预览，需 --enable-preview 且语义可能调整，生产引入要隔离在可回退模块，并用边界值测试覆盖溢出、浮点特殊值等情形。",
+      "keyPoints": [
+        "原始类型进入 instanceof/switch 模式",
+        "无损转换才匹配，不做截断",
+        "减少装箱与手写范围判断",
+        "仍是预览，需边界测试与隔离"
+      ],
+      "followUps": [
+        "它与模式匹配中的类型转换模式是什么关系？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0003",
+      "category": "jvm",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "JDK 28",
+        "Vector API",
+        "Float16"
+      ],
+      "question": "JDK 28 的 Vector API 第十三次孵化加入 Float16 向量，对 Java 侧 AI 推理意味着什么？",
+      "aliases": [
+        "Float16Vector 适合哪些计算场景？",
+        "Vector API 为什么孵化这么久还不转预览？"
+      ],
+      "answer": "Float16 是 AI 模型权重与激活常用的 16 位浮点格式，JDK 28 孵化的 Float16Vector 让 Java 能以 SIMD 车道批量处理这类数据，做嵌入相似度、量化后处理等推理周边计算时可减少转换与内存带宽。Vector API 长期停留在孵化，是因为它要等 Valhalla 值类等基础能力成熟后才转预览，避免把不稳定的值语义固化进 API。工程取舍：孵化模块需显式加模块、API 可能变动，且收益强依赖 CPU 指令集与数据规模，必须用目标机型基准验证，不能凭车道宽度推断加速比；核心推理仍多在专用运行时，Java 侧更适合做数据预处理与后处理。",
+      "keyPoints": [
+        "Float16 面向 AI 权重与激活数据",
+        "SIMD 批量计算省转换与带宽",
+        "等 Valhalla 成熟才转预览",
+        "收益需目标机型实测"
+      ],
+      "followUps": [
+        "与直接调用本地推理库相比，Vector API 的边界在哪？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0004",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Framework 7.1",
+        "HTTP QUERY",
+        "RFC 10008"
+      ],
+      "question": "Spring Framework 7.1 支持 HTTP QUERY 后，复杂搜索接口该不该把 POST /search 改成 QUERY？",
+      "aliases": [
+        "QUERY 方法和 GET、POST 的语义差别是什么？"
+      ],
+      "answer": "QUERY 是 RFC 10008 定义的方法：像 GET 一样安全、幂等，又像 POST 一样可带请求体，正适合条件复杂、放不进 URL 的搜索。Spring Framework 7.1 提供最小支持，用 @RequestMapping 配合 RequestMethod.QUERY，尚无 @QueryMapping 快捷注解。是否迁移取决于链路：代理、网关、WAF、CDN 与客户端库都必须认识新方法，否则会被拒绝或降级；缓存与重试语义也要逐段验证。稳妥做法是先在内部服务或可控客户端试点，保留 POST 入口双跑，监控各跳的状态码，再决定是否对外推广，而不是一次性改名。",
+      "keyPoints": [
+        "安全幂等且可带请求体",
+        "7.1 最小支持，无快捷注解",
+        "全链路组件都要支持新方法",
+        "双跑试点再推广"
+      ],
+      "followUps": [
+        "QUERY 的响应能被缓存吗，条件是什么？",
+        "客户端不支持 QUERY 时如何回退？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0005",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring MVC",
+        "ProblemDetail",
+        "RFC 9457"
+      ],
+      "question": "Spring Framework 7.1 可把未处理异常统一渲染为 ProblemDetail，开启前要设计哪些边界？",
+      "aliases": [
+        "renderUnhandledExceptions 打开后错误响应有什么变化？"
+      ],
+      "answer": "此前 RFC 9457 问题详情主要覆盖被 @ControllerAdvice 处理的异常，其余异常落入 Boot 默认错误处理，格式不一。7.1 可通过 ProblemDetailsConfigurer.renderUnhandledExceptions(true) 选择加入，让未处理异常也返回 application/problem+json，且通用异常不暴露异常消息。开启前要定清：哪些异常仍需业务化映射状态码与 type 字段、traceId 如何放入扩展成员方便排障、客户端是否按旧格式解析、以及日志侧保留完整堆栈而响应侧只给稳定字段。收益是错误契约统一，风险是把内部细节或不一致状态码固化给客户端，需契约测试兜底。",
+      "keyPoints": [
+        "未处理异常统一 problem+json",
+        "通用异常不暴露消息",
+        "状态码与 type 需业务映射",
+        "响应脱敏、日志留全"
+      ],
+      "followUps": [
+        "ProblemDetail 的扩展成员适合放哪些字段？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0006",
+      "category": "message-queue",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "AMQP 1.0",
+        "RabbitMQ"
+      ],
+      "question": "升级 Spring Boot 4.2 时 spring-boot-starter-amqp 的含义变了，存量 RabbitMQ 服务如何避坑？",
+      "aliases": [
+        "Boot 4.2 三个 AMQP/RabbitMQ starter 分别对应什么协议？"
+      ],
+      "answer": "Boot 4.2 新增 AMQP 1.0 支持并重排 starter：spring-boot-starter-amqp 改为基于 Qpid ProtonJ2 的通用 AMQP 1.0，RabbitMQ 的 AMQP 1.0 用 spring-boot-starter-amqp-rabbitmq，经典 AMQP 0-9-1 用 spring-boot-starter-rabbitmq，相关类包也随之迁移。存量服务若只升版本不改坐标，可能悄悄换协议、连不上或认证方式变化，AMQP 1.0 侧用户名密码也不再默认 guest，健康检查键亦有变化。升级前应盘点依赖树与配置命名空间，明确选协议，显式写凭据，并在预发用真实 broker 验证收发、重连与 actuator 健康键，再灰度发布。",
+      "keyPoints": [
+        "starter-amqp 改指通用 AMQP 1.0",
+        "0-9-1 与 RabbitMQ 1.0 各有新坐标",
+        "凭据默认值与健康键变化",
+        "预发用真实 broker 验证"
+      ],
+      "followUps": [
+        "什么场景值得从 AMQP 0-9-1 迁到 AMQP 1.0？",
+        "如何用依赖树检查有没有误引 starter？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0007",
+      "category": "spring",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "OpenTelemetry",
+        "可观测性"
+      ],
+      "question": "Spring Boot 4.2 可切换 OpenTelemetry 语义约定，为什么这可能让现有告警静默失效？",
+      "aliases": [
+        "OTel 语义约定切换对指标名有什么影响？"
+      ],
+      "answer": "语义约定决定指标与属性的命名，切换到 OpenTelemetry 约定后，HTTP 等指标名和标签可能改名，旧的指标名覆盖配置也不再生效。应用本身运行正常，但基于旧指标名的仪表盘、告警规则和 SLO 查询会查不到数据，表现为静默失效，比报错更危险。工程做法是把约定切换当作可观测性迁移项目：先在预发导出新旧指标清单做 diff，同步更新告警与看板，保留双写或过渡期查询，并给关键告警加无数据告警。不要与版本升级同批无意识打开，应单独开关、单独验证、单独回滚。",
+      "keyPoints": [
+        "约定切换会改指标与属性命名",
+        "旧覆盖配置失效",
+        "告警查无数据而静默失效",
+        "指标 diff 与无数据告警"
+      ],
+      "followUps": [
+        "如何验证切换后 trace 与 metric 仍能关联？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0008",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI 2.1",
+        "Responses API",
+        "LLM 集成"
+      ],
+      "question": "Spring AI 2.1 新增 OpenAI Responses API 模型后，与 Chat Completions 并存时应如何选型？",
+      "aliases": [
+        "Responses API 和 Chat Completions 在应用层有什么差别？"
+      ],
+      "answer": "Spring AI 2.1 在既有 Chat Completions 模型之外，新增面向 /v1/responses 端点的聊天模型，两者并存意味着应用要按能力而非习惯选型：新端点更贴合带工具、推理与多模态部件的响应结构，旧端点生态与兼容网关更成熟。选型时要核对所用供应商或代理是否完整支持目标端点、工具调用与流式事件的映射是否等价、用量与日志字段如何对账。工程上应把模型选择收敛到配置与适配层，用同一套评测集对两条链路跑回归，避免业务代码散落端点差异；迁移先小流量对比质量、延迟与成本，再决定默认链路。",
+      "keyPoints": [
+        "新端点与旧端点并存",
+        "按工具/流式/多模态能力选型",
+        "核对代理兼容与用量对账",
+        "同评测集回归后切流"
+      ],
+      "followUps": [
+        "两条链路的流式事件差异会怎样影响前端协议？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0009",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI 2.1",
+        "工具调用",
+        "成本控制"
+      ],
+      "question": "Spring AI 2.1 给工具调用循环加了单工具与单轮上限，应用层还应补哪些预算控制？",
+      "aliases": [
+        "工具循环上限为什么不能只靠框架默认值？"
+      ],
+      "answer": "框架给单工具与单轮调用次数设上限（默认量级为单工具 40、单轮 150），是防止模型陷入重复调用的安全网，但业务预算通常更紧：一次请求的总 token、总耗时、外部 API 费用与写操作次数都应有自己的上限。应用层应按工具风险分级，读工具可宽、写工具要严，并给循环加总时长与成本熔断，超限时返回可解释的部分结果而非无限重试。同时记录每轮工具名、参数摘要与耗时，区分模型误判、工具报错与权限拒绝，才能调提示词或工具描述。默认值只防失控，不替代按场景校准的预算与观测。",
+      "keyPoints": [
+        "框架上限是防失控安全网",
+        "业务需 token/时长/费用预算",
+        "按工具风险分级限额",
+        "超限返回部分结果并留痕"
+      ],
+      "followUps": [
+        "工具调用超限后如何向用户解释并允许续跑？",
+        "如何统计单次请求的真实工具成本？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0010",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j",
+        "非阻塞",
+        "AI Service"
+      ],
+      "question": "LangChain4j 用 AI Service 方法返回类型决定执行模式，这种设计有什么收益与坑？",
+      "aliases": [
+        "返回 String、CompletableFuture、流式类型分别对应什么模式？"
+      ],
+      "answer": "LangChain4j 的 AI Service 按返回类型选执行方式：普通类型走阻塞，CompletableFuture 走异步，响应式流走流式，TokenStream 做逐 token 输出，接口声明即表达并发契约，调用方无需再包一层线程切换。非阻塞能力还延伸到工具、记忆与检索环节。坑在于语义随模式变化：异步下工具可能并发执行、执行错误与解析错误的处理路径不同，上下文传播与超时也要重新验证；把阻塞方法改成异步签名不是无痛重构。工程上应为每种模式写契约测试，明确工具并发是否安全、错误如何回传模型、取消如何传播到底层请求。",
+      "keyPoints": [
+        "返回类型即执行模式",
+        "非阻塞延伸到工具与检索",
+        "并发与错误语义随模式变化",
+        "需契约测试验证取消与超时"
+      ],
+      "followUps": [
+        "虚拟线程普及后，非阻塞 AI Service 还有什么价值？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0011",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "LangChain4j",
+        "HumanInTheLoop",
+        "Agent"
+      ],
+      "question": "LangChain4j 的 HumanInTheLoop 用 SuspendedResponse 挂起并检查点，落地时要补齐什么？",
+      "aliases": [
+        "Agent 挂起等人工批准时状态应如何保存？"
+      ],
+      "answer": "HumanInTheLoop 把需要人确认的步骤做成可挂起的 Agent：执行到该步时保存作用域检查点并抛出挂起信号，人工处理后凭检查点恢复，而不是让线程一直阻塞等待。落地要补齐四件事：检查点持久化与版本兼容，进程重启或发版后仍能恢复；批准请求的身份校验与过期策略，防止他人代批或旧请求被重放；恢复时的幂等，工具副作用不能因重复恢复执行两次；以及超时兜底，长时间无人处理应取消并释放资源。还要把挂起原因、待批参数脱敏后呈现给审批人，并留审计记录，否则人工确认只是形式。",
+      "keyPoints": [
+        "挂起保存检查点而非阻塞线程",
+        "检查点需持久化与版本兼容",
+        "审批身份、过期与防重放",
+        "恢复幂等与超时取消"
+      ],
+      "followUps": [
+        "检查点里保存了工具参数，敏感数据如何处理？",
+        "多实例部署时恢复请求如何路由？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0012",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Agent Skills",
+        "Java",
+        "供应链安全"
+      ],
+      "question": "把 Agent Skill 随 JAR 从 classpath 加载有什么好处，上线前要做哪些安全校验？",
+      "aliases": [
+        "技能包和应用一起打包发布要注意什么？"
+      ],
+      "answer": "技能随 JAR 分发能让版本与应用代码同源管理：评审、签名、回滚都走现有发布流水线，避免运行时从外部地址拉取不可控内容。但技能本质是会影响模型行为的指令与资源，一旦被篡改或写得过宽，等于给 Agent 注入新权限。上线前应校验来源与完整性，限制技能可调用的工具白名单，审查其中是否包含绕过确认、索要密钥等指令，并用评测集验证它对既有任务无回归。还要给技能标版本与负责人，支持按租户或环境开关，出问题时能单独禁用某个技能而不是回滚整个应用。",
+      "keyPoints": [
+        "随 JAR 发布便于版本与回滚",
+        "技能是指令即权限面",
+        "来源校验与工具白名单",
+        "评测回归与单独开关"
+      ],
+      "followUps": [
+        "技能更新后如何灰度到部分用户？",
+        "如何检测技能文本中的提示注入？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0013",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "Spring Boot 4.1",
+        "Jackson 3",
+        "输入校验"
+      ],
+      "question": "Spring Boot 4.1 可配置 Jackson 工厂约束，这类限制防的是什么攻击面？",
+      "aliases": [
+        "spring.jackson.factory.constraints 能限制哪些维度？"
+      ],
+      "answer": "Jackson 工厂约束可限制文档长度、嵌套深度、字符串长度等解析维度，防的是恶意或异常 JSON 让解析器消耗过多内存与 CPU 的拒绝服务面：超大载荷、深层嵌套、超长字符串都会在进入业务校验前先被解析层放大。把限制放在工厂层的好处是所有入口统一生效，不靠每个接口手写检查。取舍是阈值要按真实业务最大值留余量，批量导入、大文本字段等合法场景可能误伤，应先以观测模式统计载荷分布再收紧，并给超限返回明确的 4xx 而非 500，方便客户端修正。约束防资源耗尽，不替代字段级业务校验。",
+      "keyPoints": [
+        "限制长度/深度/字符串防解析型 DoS",
+        "工厂层统一生效",
+        "阈值按业务分布校准防误伤",
+        "超限返回明确 4xx"
+      ],
+      "followUps": [
+        "网关层限流与 Jackson 约束如何分工？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-16-0014",
+      "category": "microservices",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot",
+        "版本升级",
+        "技术债"
+      ],
+      "question": "Spring Boot 4.0 开源支持到 2026 年底结束，存量服务应如何排升级顺序？",
+      "aliases": [
+        "多个服务都在旧版本时先升哪个？"
+      ],
+      "answer": "支持窗口结束意味着安全修复不再面向该版本，继续停留等于把已知漏洞暴露给时间。排期应先盘点各服务的版本、暴露面与依赖：公网入口、处理敏感数据、依赖多的先升；内部低风险服务可稍后，但要有明确期限而非无限期。升级路径上优先走小步跳版并逐版清掉弃用警告，因为大版本会移除已弃用 API，跨版直跳会把问题叠在一起。还要把升级与功能发布解耦，预留回滚与观测窗口，并把框架版本纳入资产清单自动巡检，避免下次仍靠人工想起。真正的成本不在改版本号，而在回归验证与依赖连带升级。",
+      "keyPoints": [
+        "支持结束即无安全修复",
+        "按暴露面与敏感度排序",
+        "小步跳版清弃用警告",
+        "版本资产自动巡检"
+      ],
+      "followUps": [
+        "无法按时升级的服务如何做风险缓释？",
+        "如何评估一次大版本升级的回归范围？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    }
+  ]
+}

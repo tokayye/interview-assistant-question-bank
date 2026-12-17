@@ -3,7 +3,7 @@
   "bankId": "ai-application-zh-cn",
   "title": "AI 应用开发",
   "language": "zh-CN",
-  "version": 5,
+  "version": 6,
   "questions": [
     {
       "id": "ai-application-zh-cn-0001",
@@ -2769,6 +2769,144 @@
       "followUps": [
         "如何观测 fire-and-forget Agent 的完成情况？",
         "AgenticScope 的状态清理与记忆回收有何关系？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0092",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI 2.1",
+        "Responses API",
+        "LLM 集成"
+      ],
+      "question": "Spring AI 2.1 新增 OpenAI Responses API 模型后，与 Chat Completions 并存时应如何选型？",
+      "aliases": [
+        "Responses API 和 Chat Completions 在应用层有什么差别？"
+      ],
+      "answer": "Spring AI 2.1 在既有 Chat Completions 模型之外，新增面向 /v1/responses 端点的聊天模型，两者并存意味着应用要按能力而非习惯选型：新端点更贴合带工具、推理与多模态部件的响应结构，旧端点生态与兼容网关更成熟。选型时要核对所用供应商或代理是否完整支持目标端点、工具调用与流式事件的映射是否等价、用量与日志字段如何对账。工程上应把模型选择收敛到配置与适配层，用同一套评测集对两条链路跑回归，避免业务代码散落端点差异；迁移先小流量对比质量、延迟与成本，再决定默认链路。",
+      "keyPoints": [
+        "新端点与旧端点并存",
+        "按工具/流式/多模态能力选型",
+        "核对代理兼容与用量对账",
+        "同评测集回归后切流"
+      ],
+      "followUps": [
+        "两条链路的流式事件差异会怎样影响前端协议？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0093",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI 2.1",
+        "工具调用",
+        "成本控制"
+      ],
+      "question": "Spring AI 2.1 给工具调用循环加了单工具与单轮上限，应用层还应补哪些预算控制？",
+      "aliases": [
+        "工具循环上限为什么不能只靠框架默认值？"
+      ],
+      "answer": "框架给单工具与单轮调用次数设上限（默认量级为单工具 40、单轮 150），是防止模型陷入重复调用的安全网，但业务预算通常更紧：一次请求的总 token、总耗时、外部 API 费用与写操作次数都应有自己的上限。应用层应按工具风险分级，读工具可宽、写工具要严，并给循环加总时长与成本熔断，超限时返回可解释的部分结果而非无限重试。同时记录每轮工具名、参数摘要与耗时，区分模型误判、工具报错与权限拒绝，才能调提示词或工具描述。默认值只防失控，不替代按场景校准的预算与观测。",
+      "keyPoints": [
+        "框架上限是防失控安全网",
+        "业务需 token/时长/费用预算",
+        "按工具风险分级限额",
+        "超限返回部分结果并留痕"
+      ],
+      "followUps": [
+        "工具调用超限后如何向用户解释并允许续跑？",
+        "如何统计单次请求的真实工具成本？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0094",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j",
+        "非阻塞",
+        "AI Service"
+      ],
+      "question": "LangChain4j 用 AI Service 方法返回类型决定执行模式，这种设计有什么收益与坑？",
+      "aliases": [
+        "返回 String、CompletableFuture、流式类型分别对应什么模式？"
+      ],
+      "answer": "LangChain4j 的 AI Service 按返回类型选执行方式：普通类型走阻塞，CompletableFuture 走异步，响应式流走流式，TokenStream 做逐 token 输出，接口声明即表达并发契约，调用方无需再包一层线程切换。非阻塞能力还延伸到工具、记忆与检索环节。坑在于语义随模式变化：异步下工具可能并发执行、执行错误与解析错误的处理路径不同，上下文传播与超时也要重新验证；把阻塞方法改成异步签名不是无痛重构。工程上应为每种模式写契约测试，明确工具并发是否安全、错误如何回传模型、取消如何传播到底层请求。",
+      "keyPoints": [
+        "返回类型即执行模式",
+        "非阻塞延伸到工具与检索",
+        "并发与错误语义随模式变化",
+        "需契约测试验证取消与超时"
+      ],
+      "followUps": [
+        "虚拟线程普及后，非阻塞 AI Service 还有什么价值？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0095",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "LangChain4j",
+        "HumanInTheLoop",
+        "Agent"
+      ],
+      "question": "LangChain4j 的 HumanInTheLoop 用 SuspendedResponse 挂起并检查点，落地时要补齐什么？",
+      "aliases": [
+        "Agent 挂起等人工批准时状态应如何保存？"
+      ],
+      "answer": "HumanInTheLoop 把需要人确认的步骤做成可挂起的 Agent：执行到该步时保存作用域检查点并抛出挂起信号，人工处理后凭检查点恢复，而不是让线程一直阻塞等待。落地要补齐四件事：检查点持久化与版本兼容，进程重启或发版后仍能恢复；批准请求的身份校验与过期策略，防止他人代批或旧请求被重放；恢复时的幂等，工具副作用不能因重复恢复执行两次；以及超时兜底，长时间无人处理应取消并释放资源。还要把挂起原因、待批参数脱敏后呈现给审批人，并留审计记录，否则人工确认只是形式。",
+      "keyPoints": [
+        "挂起保存检查点而非阻塞线程",
+        "检查点需持久化与版本兼容",
+        "审批身份、过期与防重放",
+        "恢复幂等与超时取消"
+      ],
+      "followUps": [
+        "检查点里保存了工具参数，敏感数据如何处理？",
+        "多实例部署时恢复请求如何路由？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0096",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Agent Skills",
+        "Java",
+        "供应链安全"
+      ],
+      "question": "把 Agent Skill 随 JAR 从 classpath 加载有什么好处，上线前要做哪些安全校验？",
+      "aliases": [
+        "技能包和应用一起打包发布要注意什么？"
+      ],
+      "answer": "技能随 JAR 分发能让版本与应用代码同源管理：评审、签名、回滚都走现有发布流水线，避免运行时从外部地址拉取不可控内容。但技能本质是会影响模型行为的指令与资源，一旦被篡改或写得过宽，等于给 Agent 注入新权限。上线前应校验来源与完整性，限制技能可调用的工具白名单，审查其中是否包含绕过确认、索要密钥等指令，并用评测集验证它对既有任务无回归。还要给技能标版本与负责人，支持按租户或环境开关，出问题时能单独禁用某个技能而不是回滚整个应用。",
+      "keyPoints": [
+        "随 JAR 发布便于版本与回滚",
+        "技能是指令即权限面",
+        "来源校验与工具白名单",
+        "评测回归与单独开关"
+      ],
+      "followUps": [
+        "技能更新后如何灰度到部分用户？",
+        "如何检测技能文本中的提示注入？"
       ],
       "source": {
         "kind": "original"

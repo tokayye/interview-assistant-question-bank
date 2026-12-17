@@ -3,7 +3,7 @@
   "bankId": "message-queue-zh-cn",
   "title": "消息队列中间件",
   "language": "zh-CN",
-  "version": 1,
+  "version": 2,
   "questions": [
     {
       "id": "message-queue-zh-cn-0001",
@@ -759,6 +759,34 @@
       "followUps": [
         "Kafka 分区数不够时如何紧急扩容消费？",
         "积压的过期消息应该怎么处理？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "message-queue-zh-cn-0026",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "AMQP 1.0",
+        "RabbitMQ"
+      ],
+      "question": "升级 Spring Boot 4.2 时 spring-boot-starter-amqp 的含义变了，存量 RabbitMQ 服务如何避坑？",
+      "aliases": [
+        "Boot 4.2 三个 AMQP/RabbitMQ starter 分别对应什么协议？"
+      ],
+      "answer": "Boot 4.2 新增 AMQP 1.0 支持并重排 starter：spring-boot-starter-amqp 改为基于 Qpid ProtonJ2 的通用 AMQP 1.0，RabbitMQ 的 AMQP 1.0 用 spring-boot-starter-amqp-rabbitmq，经典 AMQP 0-9-1 用 spring-boot-starter-rabbitmq，相关类包也随之迁移。存量服务若只升版本不改坐标，可能悄悄换协议、连不上或认证方式变化，AMQP 1.0 侧用户名密码也不再默认 guest，健康检查键亦有变化。升级前应盘点依赖树与配置命名空间，明确选协议，显式写凭据，并在预发用真实 broker 验证收发、重连与 actuator 健康键，再灰度发布。",
+      "keyPoints": [
+        "starter-amqp 改指通用 AMQP 1.0",
+        "0-9-1 与 RabbitMQ 1.0 各有新坐标",
+        "凭据默认值与健康键变化",
+        "预发用真实 broker 验证"
+      ],
+      "followUps": [
+        "什么场景值得从 AMQP 0-9-1 迁到 AMQP 1.0？",
+        "如何用依赖树检查有没有误引 starter？"
       ],
       "source": {
         "kind": "original"
