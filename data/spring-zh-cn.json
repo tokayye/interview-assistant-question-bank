@@ -3,7 +3,7 @@
   "bankId": "spring-zh-cn",
   "title": "Spring 与 Spring Boot",
   "language": "zh-CN",
-  "version": 5,
+  "version": 6,
   "questions": [
     {
       "aliases": [
@@ -1341,6 +1341,115 @@
       "source": {
         "kind": "original"
       }
+    },
+    {
+      "aliases": [
+        "QUERY 方法和 GET、POST 的语义差别是什么？"
+      ],
+      "answer": "QUERY 是 RFC 10008 定义的方法：像 GET 一样安全、幂等，又像 POST 一样可带请求体，正适合条件复杂、放不进 URL 的搜索。Spring Framework 7.1 提供最小支持，用 @RequestMapping 配合 RequestMethod.QUERY，尚无 @QueryMapping 快捷注解。是否迁移取决于链路：代理、网关、WAF、CDN 与客户端库都必须认识新方法，否则会被拒绝或降级；缓存与重试语义也要逐段验证。稳妥做法是先在内部服务或可控客户端试点，保留 POST 入口双跑，监控各跳的状态码，再决定是否对外推广，而不是一次性改名。",
+      "difficulty": "medium",
+      "followUps": [
+        "QUERY 的响应能被缓存吗，条件是什么？",
+        "客户端不支持 QUERY 时如何回退？"
+      ],
+      "id": "spring-zh-cn-0046",
+      "keyPoints": [
+        "安全幂等且可带请求体",
+        "7.1 最小支持，无快捷注解",
+        "全链路组件都要支持新方法",
+        "双跑试点再推广"
+      ],
+      "question": "Spring Framework 7.1 支持 HTTP QUERY 后，复杂搜索接口该不该把 POST /search 改成 QUERY？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Spring Framework 7.1",
+        "HTTP QUERY",
+        "RFC 10008"
+      ],
+      "type": "technical"
+    },
+    {
+      "aliases": [
+        "renderUnhandledExceptions 打开后错误响应有什么变化？"
+      ],
+      "answer": "此前 RFC 9457 问题详情主要覆盖被 @ControllerAdvice 处理的异常，其余异常落入 Boot 默认错误处理，格式不一。7.1 可通过 ProblemDetailsConfigurer.renderUnhandledExceptions(true) 选择加入，让未处理异常也返回 application/problem+json，且通用异常不暴露异常消息。开启前要定清：哪些异常仍需业务化映射状态码与 type 字段、traceId 如何放入扩展成员方便排障、客户端是否按旧格式解析、以及日志侧保留完整堆栈而响应侧只给稳定字段。收益是错误契约统一，风险是把内部细节或不一致状态码固化给客户端，需契约测试兜底。",
+      "difficulty": "medium",
+      "followUps": [
+        "ProblemDetail 的扩展成员适合放哪些字段？"
+      ],
+      "id": "spring-zh-cn-0047",
+      "keyPoints": [
+        "未处理异常统一 problem+json",
+        "通用异常不暴露消息",
+        "状态码与 type 需业务映射",
+        "响应脱敏、日志留全"
+      ],
+      "question": "Spring Framework 7.1 可把未处理异常统一渲染为 ProblemDetail，开启前要设计哪些边界？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Spring MVC",
+        "ProblemDetail",
+        "RFC 9457"
+      ],
+      "type": "technical"
+    },
+    {
+      "aliases": [
+        "OTel 语义约定切换对指标名有什么影响？"
+      ],
+      "answer": "语义约定决定指标与属性的命名，切换到 OpenTelemetry 约定后，HTTP 等指标名和标签可能改名，旧的指标名覆盖配置也不再生效。应用本身运行正常，但基于旧指标名的仪表盘、告警规则和 SLO 查询会查不到数据，表现为静默失效，比报错更危险。工程做法是把约定切换当作可观测性迁移项目：先在预发导出新旧指标清单做 diff，同步更新告警与看板，保留双写或过渡期查询，并给关键告警加无数据告警。不要与版本升级同批无意识打开，应单独开关、单独验证、单独回滚。",
+      "difficulty": "medium",
+      "followUps": [
+        "如何验证切换后 trace 与 metric 仍能关联？"
+      ],
+      "id": "spring-zh-cn-0048",
+      "keyPoints": [
+        "约定切换会改指标与属性命名",
+        "旧覆盖配置失效",
+        "告警查无数据而静默失效",
+        "指标 diff 与无数据告警"
+      ],
+      "question": "Spring Boot 4.2 可切换 OpenTelemetry 语义约定，为什么这可能让现有告警静默失效？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Spring Boot 4.2",
+        "OpenTelemetry",
+        "可观测性"
+      ],
+      "type": "scenario"
+    },
+    {
+      "aliases": [
+        "spring.jackson.factory.constraints 能限制哪些维度？"
+      ],
+      "answer": "Jackson 工厂约束可限制文档长度、嵌套深度、字符串长度等解析维度，防的是恶意或异常 JSON 让解析器消耗过多内存与 CPU 的拒绝服务面：超大载荷、深层嵌套、超长字符串都会在进入业务校验前先被解析层放大。把限制放在工厂层的好处是所有入口统一生效，不靠每个接口手写检查。取舍是阈值要按真实业务最大值留余量，批量导入、大文本字段等合法场景可能误伤，应先以观测模式统计载荷分布再收紧，并给超限返回明确的 4xx 而非 500，方便客户端修正。约束防资源耗尽，不替代字段级业务校验。",
+      "difficulty": "easy",
+      "followUps": [
+        "网关层限流与 Jackson 约束如何分工？"
+      ],
+      "id": "spring-zh-cn-0049",
+      "keyPoints": [
+        "限制长度/深度/字符串防解析型 DoS",
+        "工厂层统一生效",
+        "阈值按业务分布校准防误伤",
+        "超限返回明确 4xx"
+      ],
+      "question": "Spring Boot 4.1 可配置 Jackson 工厂约束，这类限制防的是什么攻击面？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Spring Boot 4.1",
+        "Jackson 3",
+        "输入校验"
+      ],
+      "type": "technical"
     }
   ]
 }

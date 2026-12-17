@@ -3,7 +3,7 @@
   "bankId": "jvm-zh-cn",
   "title": "JVM",
   "language": "zh-CN",
-  "version": 3,
+  "version": 4,
   "questions": [
     {
       "id": "jvm-zh-cn-0001",
@@ -940,6 +940,34 @@
       "followUps": [
         "自定义 JFR 事件应如何标注敏感字段？",
         "JFR 与堆转储的数据风险有何不同？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "jvm-zh-cn-0031",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "JDK 28",
+        "Vector API",
+        "Float16"
+      ],
+      "question": "JDK 28 的 Vector API 第十三次孵化加入 Float16 向量，对 Java 侧 AI 推理意味着什么？",
+      "aliases": [
+        "Float16Vector 适合哪些计算场景？",
+        "Vector API 为什么孵化这么久还不转预览？"
+      ],
+      "answer": "Float16 是 AI 模型权重与激活常用的 16 位浮点格式，JDK 28 孵化的 Float16Vector 让 Java 能以 SIMD 车道批量处理这类数据，做嵌入相似度、量化后处理等推理周边计算时可减少转换与内存带宽。Vector API 长期停留在孵化，是因为它要等 Valhalla 值类等基础能力成熟后才转预览，避免把不稳定的值语义固化进 API。工程取舍：孵化模块需显式加模块、API 可能变动，且收益强依赖 CPU 指令集与数据规模，必须用目标机型基准验证，不能凭车道宽度推断加速比；核心推理仍多在专用运行时，Java 侧更适合做数据预处理与后处理。",
+      "keyPoints": [
+        "Float16 面向 AI 权重与激活数据",
+        "SIMD 批量计算省转换与带宽",
+        "等 Valhalla 成熟才转预览",
+        "收益需目标机型实测"
+      ],
+      "followUps": [
+        "与直接调用本地推理库相比，Vector API 的边界在哪？"
       ],
       "source": {
         "kind": "original"
