@@ -3,7 +3,7 @@
   "bankId": "jvm-zh-cn",
   "title": "JVM",
   "language": "zh-CN",
-  "version": 4,
+  "version": 5,
   "questions": [
     {
       "id": "jvm-zh-cn-0001",
@@ -968,6 +968,58 @@
       ],
       "followUps": [
         "与直接调用本地推理库相比，Vector API 的边界在哪？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "jvm-zh-cn-0032",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "JDK 28",
+        "AOT",
+        "JEP 544"
+      ],
+      "question": "JDK 28 的 AOT 代码编译（JEP 544）与此前的 AOT 类加载缓存有何本质区别，训练运行该如何设计？",
+      "aliases": [
+        "AOT 缓存从缓存类元数据升级到缓存编译代码，收益和风险分别是什么？"
+      ],
+      "answer": "此前 AOT 缓存主要保存类加载、链接与方法画像，进程启动后热点方法仍要经历解释执行与 JIT 编译；JEP 544 把训练运行中已编译的代码也写入缓存，生产启动可直接复用，缩短预热期。训练运行必须覆盖真实启动路径、常用接口与分支，否则缓存命中低甚至误导优化；还要固定 JDK、依赖与运行参数，缓存与镜像一起版本化发布。取舍是构建流水线更复杂、缓存体积与失效管理成本上升，适合频繁扩缩容、冷启动敏感的服务，长驻且预热充足的服务收益有限。",
+      "keyPoints": [
+        "类缓存省加载，代码缓存省预热",
+        "训练路径要贴近生产流量",
+        "缓存须与 JDK 和依赖版本绑定"
+      ],
+      "followUps": [
+        "AOT 缓存失效时如何自动回退到普通启动？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "jvm-zh-cn-0033",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "ZGC",
+        "堆 sizing"
+      ],
+      "question": "JDK 28 ZGC 的自适应堆大小（JEP 546）为什么做成显式开启，容器里开启前要验证什么？",
+      "aliases": [
+        "ZGC 能自动调整堆大小后，还需要手工设置 -Xmx 吗？"
+      ],
+      "answer": "JEP 546 需用 -XX:+ZAdaptiveHeapSizing 显式开启，说明它改变的是容量决策权：JVM 会按负载伸缩堆，而不是始终占满上限。容器中要验证内存 limit 与堆、元空间、直接内存、线程栈的总账，避免堆收缩释放的内存被其他部分挤占，或扩容时触发 OOMKill；还要观察扩缩频率、GC 周期与延迟抖动，并确认监控按实际堆而非上限告警。收益是多实例密度与成本优化，风险是容量行为更难预测，延迟敏感服务应先灰度压测再推广。",
+      "keyPoints": [
+        "显式开启说明容量策略发生变化",
+        "容器总内存不只包含 Java 堆",
+        "需观察伸缩抖动与延迟"
+      ],
+      "followUps": [
+        "自适应堆与 Kubernetes 内存 request 应如何配合？"
       ],
       "source": {
         "kind": "original"

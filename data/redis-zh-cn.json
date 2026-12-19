@@ -3,7 +3,7 @@
   "bankId": "redis-zh-cn",
   "title": "Redis 缓存实践",
   "language": "zh-CN",
-  "version": 4,
+  "version": 5,
   "questions": [
     {
       "aliases": [
@@ -1075,6 +1075,32 @@
       "followUps": [
         "多实例部署时如何避免重复处理同一通知？",
         "监听方法抛异常时容器会如何表现？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "redis-zh-cn-0036",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "Redis",
+        "主从"
+      ],
+      "question": "Spring Boot 4.2 让 spring.data.redis.database 对主从连接也生效，升级时可能出现什么数据错位？",
+      "aliases": [
+        "Redis 主从模式升级 Boot 4.2 后读不到数据，先查什么配置？"
+      ],
+      "answer": "此前该 database 索引主要作用于单机等连接，主从场景可能实际落在默认 0 号库；4.2 把它同样应用到 master/replica 连接，配置与行为终于一致，但依赖旧行为的服务升级后会突然切到配置指定的库，表现为缓存全 miss、锁与限流计数清零，严重时新旧实例读写不同库造成数据分裂。升级前应核对现网实际使用的库号，统一配置与存量数据所在库，必要时先迁移或双写过渡，并用启动日志与 keyspace 监控确认。教训是默认值修正也属于行为变更，要当数据迁移对待。",
+      "keyPoints": [
+        "配置开始对主从连接生效",
+        "旧行为依赖会导致切库",
+        "按数据迁移流程升级"
+      ],
+      "followUps": [
+        "为什么生产 Redis 不建议靠多 database 做业务隔离？"
       ],
       "source": {
         "kind": "original"

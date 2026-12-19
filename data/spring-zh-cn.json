@@ -3,7 +3,7 @@
   "bankId": "spring-zh-cn",
   "title": "Spring 与 Spring Boot",
   "language": "zh-CN",
-  "version": 6,
+  "version": 7,
   "questions": [
     {
       "aliases": [
@@ -1450,6 +1450,84 @@
         "输入校验"
       ],
       "type": "technical"
+    },
+    {
+      "id": "spring-zh-cn-0050",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "反向代理",
+        "Forwarded"
+      ],
+      "question": "Spring Boot 4.2 默认忽略 X-Forwarded-Prefix 后，网关后部署的服务升级时要排查什么？",
+      "aliases": [
+        "升级 Boot 4.2 后生成的外链少了路径前缀，可能是什么原因？"
+      ],
+      "answer": "4.2 把转发头配置统一到 server.request.header.forwarded 命名空间，且默认不再信任 X-Forwarded-Prefix，旧的 server.forward-headers-strategy 已弃用、与新配置同设会启动失败。若应用靠该头拼回调地址、重定向或静态资源前缀，升级后会出现链接少前缀、登录回跳错误等静默问题。排查时先确认代理是否真的注入该头、边缘是否剥离客户端伪造头，再决定显式开启信任范围，并用集成测试覆盖外部 URL 生成。安全取舍是默认不信任更稳，但依赖隐式行为的部署必须把信任边界写进配置。",
+      "keyPoints": [
+        "默认忽略是收紧信任边界",
+        "新旧转发头配置不能同设",
+        "要测试回调与重定向的外部 URL"
+      ],
+      "followUps": [
+        "为什么转发头必须由可信代理注入而不能直接信任客户端？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0051",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "WebFlux",
+        "文件上传"
+      ],
+      "question": "Spring Boot 4.2 给 WebFlux multipart 请求加了默认上限，大文件上传服务应如何调整？",
+      "aliases": [
+        "WebFlux 上传多文件突然失败，Boot 4.2 的默认限制该怎么查？"
+      ],
+      "answer": "4.2 起 WebFlux multipart 默认最多 50 个 part、每 part 落盘上限 1MB，原先无限制的接口在多文件或大文件场景会直接失败，这是防磁盘与内存耗尽的默认收紧。调整时不要全局无限放开，应按接口区分：普通表单保持小上限，导入类接口单独放宽并配合流式处理、临时目录配额、超时与并发限制；同时在网关层设请求体上限做纵深防御。还要补监控区分是 part 数、单文件大小还是落盘空间触发拒绝，避免把安全限制误判为业务故障。",
+      "keyPoints": [
+        "默认上限防资源耗尽",
+        "按接口放宽而非全局解除",
+        "网关与应用双层限流"
+      ],
+      "followUps": [
+        "流式上传时如何避免把整个文件读入内存？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0052",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "LDAP",
+        "SSL Bundle"
+      ],
+      "question": "Spring Boot 4.2 的 LDAP 支持 SSL Bundle 后，为什么证书轮换仍可能需要重启？",
+      "aliases": [
+        "LDAP 证书统一用 SSL Bundle 管理后，轮换流程有什么注意点？"
+      ],
+      "answer": "4.2 让 LDAP 客户端与内嵌 LDAP 服务器复用 SSL Bundle 描述证书与信任库，好处是与 Web、数据存储、HTTP 客户端共用一套证书配置与校验。但发布说明明确 LDAP 客户端不支持 Bundle 热重载，轮换证书后连接仍可能持有旧信任材料，必须重启应用才能生效。工程上要把 LDAP 纳入证书到期巡检与滚动发布计划，提前双信任新旧 CA、灰度验证握手，再回收旧证书；不要假设其他组件支持热更新就推断 LDAP 也支持，这类能力差异最容易在轮换窗口暴露。",
+      "keyPoints": [
+        "统一配置不等于统一热更新",
+        "LDAP 客户端不支持 Bundle 重载",
+        "轮换要配合滚动重启与双信任"
+      ],
+      "followUps": [
+        "证书轮换时如何验证新 CA 已被所有实例信任？"
+      ],
+      "source": {
+        "kind": "original"
+      }
     }
   ]
 }

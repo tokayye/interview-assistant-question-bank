@@ -3,7 +3,7 @@
   "bankId": "java-zh-cn",
   "title": "Java 核心与并发",
   "language": "zh-CN",
-  "version": 7,
+  "version": 8,
   "questions": [
     {
       "aliases": [
@@ -1562,6 +1562,32 @@
         "值类"
       ],
       "type": "technical"
+    },
+    {
+      "id": "java-zh-cn-0050",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "JSON",
+        "孵化 API"
+      ],
+      "question": "JDK 28 孵化的 Simple JSON API（JEP 540）适合替代 Jackson 吗，选型边界在哪里？",
+      "aliases": [
+        "JDK 自带 JSON API 出现后，小服务还需要引入第三方 JSON 库吗？"
+      ],
+      "answer": "JEP 540 在 jdk.incubator.json 模块提供以不可变值树为核心的解析与生成 API，定位是让脚本、工具和只需简单读写的代码少引入一个依赖，并非功能对等替代 Jackson。它缺少成熟的数据绑定、流式处理、自定义序列化、注解生态与性能调优积累，且孵化 API 后续可能变更，需要显式添加模块。工程上可用于配置片段、健康检查响应等低风险场景；对外接口、复杂 DTO、超大报文仍应使用成熟库。判断标准不是能否解析，而是契约演进、错误定位和长期维护成本。",
+      "keyPoints": [
+        "定位是轻量值树而非数据绑定框架",
+        "孵化状态意味着 API 可能变化",
+        "复杂契约仍用成熟 JSON 库"
+      ],
+      "followUps": [
+        "不可变 JSON 值树在并发共享时有什么优势？"
+      ],
+      "source": {
+        "kind": "original"
+      }
     }
   ]
 }

@@ -1,0 +1,387 @@
+{
+  "schemaVersion": 1,
+  "bankId": "weekly-2026-12-18",
+  "version": 1,
+  "title": "每周新题 2026-12-18",
+  "language": "zh-CN",
+  "questions": [
+    {
+      "id": "weekly-2026-12-18-0001",
+      "category": "jvm",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "JDK 28",
+        "AOT",
+        "JEP 544"
+      ],
+      "question": "JDK 28 的 AOT 代码编译（JEP 544）与此前的 AOT 类加载缓存有何本质区别，训练运行该如何设计？",
+      "aliases": [
+        "AOT 缓存从缓存类元数据升级到缓存编译代码，收益和风险分别是什么？"
+      ],
+      "answer": "此前 AOT 缓存主要保存类加载、链接与方法画像，进程启动后热点方法仍要经历解释执行与 JIT 编译；JEP 544 把训练运行中已编译的代码也写入缓存，生产启动可直接复用，缩短预热期。训练运行必须覆盖真实启动路径、常用接口与分支，否则缓存命中低甚至误导优化；还要固定 JDK、依赖与运行参数，缓存与镜像一起版本化发布。取舍是构建流水线更复杂、缓存体积与失效管理成本上升，适合频繁扩缩容、冷启动敏感的服务，长驻且预热充足的服务收益有限。",
+      "keyPoints": [
+        "类缓存省加载，代码缓存省预热",
+        "训练路径要贴近生产流量",
+        "缓存须与 JDK 和依赖版本绑定"
+      ],
+      "followUps": [
+        "AOT 缓存失效时如何自动回退到普通启动？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0002",
+      "category": "java",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "JSON",
+        "孵化 API"
+      ],
+      "question": "JDK 28 孵化的 Simple JSON API（JEP 540）适合替代 Jackson 吗，选型边界在哪里？",
+      "aliases": [
+        "JDK 自带 JSON API 出现后，小服务还需要引入第三方 JSON 库吗？"
+      ],
+      "answer": "JEP 540 在 jdk.incubator.json 模块提供以不可变值树为核心的解析与生成 API，定位是让脚本、工具和只需简单读写的代码少引入一个依赖，并非功能对等替代 Jackson。它缺少成熟的数据绑定、流式处理、自定义序列化、注解生态与性能调优积累，且孵化 API 后续可能变更，需要显式添加模块。工程上可用于配置片段、健康检查响应等低风险场景；对外接口、复杂 DTO、超大报文仍应使用成熟库。判断标准不是能否解析，而是契约演进、错误定位和长期维护成本。",
+      "keyPoints": [
+        "定位是轻量值树而非数据绑定框架",
+        "孵化状态意味着 API 可能变化",
+        "复杂契约仍用成熟 JSON 库"
+      ],
+      "followUps": [
+        "不可变 JSON 值树在并发共享时有什么优势？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0003",
+      "category": "jvm",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "ZGC",
+        "堆 sizing"
+      ],
+      "question": "JDK 28 ZGC 的自适应堆大小（JEP 546）为什么做成显式开启，容器里开启前要验证什么？",
+      "aliases": [
+        "ZGC 能自动调整堆大小后，还需要手工设置 -Xmx 吗？"
+      ],
+      "answer": "JEP 546 需用 -XX:+ZAdaptiveHeapSizing 显式开启，说明它改变的是容量决策权：JVM 会按负载伸缩堆，而不是始终占满上限。容器中要验证内存 limit 与堆、元空间、直接内存、线程栈的总账，避免堆收缩释放的内存被其他部分挤占，或扩容时触发 OOMKill；还要观察扩缩频率、GC 周期与延迟抖动，并确认监控按实际堆而非上限告警。收益是多实例密度与成本优化，风险是容量行为更难预测，延迟敏感服务应先灰度压测再推广。",
+      "keyPoints": [
+        "显式开启说明容量策略发生变化",
+        "容器总内存不只包含 Java 堆",
+        "需观察伸缩抖动与延迟"
+      ],
+      "followUps": [
+        "自适应堆与 Kubernetes 内存 request 应如何配合？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0004",
+      "category": "spring",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "反向代理",
+        "Forwarded"
+      ],
+      "question": "Spring Boot 4.2 默认忽略 X-Forwarded-Prefix 后，网关后部署的服务升级时要排查什么？",
+      "aliases": [
+        "升级 Boot 4.2 后生成的外链少了路径前缀，可能是什么原因？"
+      ],
+      "answer": "4.2 把转发头配置统一到 server.request.header.forwarded 命名空间，且默认不再信任 X-Forwarded-Prefix，旧的 server.forward-headers-strategy 已弃用、与新配置同设会启动失败。若应用靠该头拼回调地址、重定向或静态资源前缀，升级后会出现链接少前缀、登录回跳错误等静默问题。排查时先确认代理是否真的注入该头、边缘是否剥离客户端伪造头，再决定显式开启信任范围，并用集成测试覆盖外部 URL 生成。安全取舍是默认不信任更稳，但依赖隐式行为的部署必须把信任边界写进配置。",
+      "keyPoints": [
+        "默认忽略是收紧信任边界",
+        "新旧转发头配置不能同设",
+        "要测试回调与重定向的外部 URL"
+      ],
+      "followUps": [
+        "为什么转发头必须由可信代理注入而不能直接信任客户端？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0005",
+      "category": "spring",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "WebFlux",
+        "文件上传"
+      ],
+      "question": "Spring Boot 4.2 给 WebFlux multipart 请求加了默认上限，大文件上传服务应如何调整？",
+      "aliases": [
+        "WebFlux 上传多文件突然失败，Boot 4.2 的默认限制该怎么查？"
+      ],
+      "answer": "4.2 起 WebFlux multipart 默认最多 50 个 part、每 part 落盘上限 1MB，原先无限制的接口在多文件或大文件场景会直接失败，这是防磁盘与内存耗尽的默认收紧。调整时不要全局无限放开，应按接口区分：普通表单保持小上限，导入类接口单独放宽并配合流式处理、临时目录配额、超时与并发限制；同时在网关层设请求体上限做纵深防御。还要补监控区分是 part 数、单文件大小还是落盘空间触发拒绝，避免把安全限制误判为业务故障。",
+      "keyPoints": [
+        "默认上限防资源耗尽",
+        "按接口放宽而非全局解除",
+        "网关与应用双层限流"
+      ],
+      "followUps": [
+        "流式上传时如何避免把整个文件读入内存？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0006",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "LDAP",
+        "SSL Bundle"
+      ],
+      "question": "Spring Boot 4.2 的 LDAP 支持 SSL Bundle 后，为什么证书轮换仍可能需要重启？",
+      "aliases": [
+        "LDAP 证书统一用 SSL Bundle 管理后，轮换流程有什么注意点？"
+      ],
+      "answer": "4.2 让 LDAP 客户端与内嵌 LDAP 服务器复用 SSL Bundle 描述证书与信任库，好处是与 Web、数据存储、HTTP 客户端共用一套证书配置与校验。但发布说明明确 LDAP 客户端不支持 Bundle 热重载，轮换证书后连接仍可能持有旧信任材料，必须重启应用才能生效。工程上要把 LDAP 纳入证书到期巡检与滚动发布计划，提前双信任新旧 CA、灰度验证握手，再回收旧证书；不要假设其他组件支持热更新就推断 LDAP 也支持，这类能力差异最容易在轮换窗口暴露。",
+      "keyPoints": [
+        "统一配置不等于统一热更新",
+        "LDAP 客户端不支持 Bundle 重载",
+        "轮换要配合滚动重启与双信任"
+      ],
+      "followUps": [
+        "证书轮换时如何验证新 CA 已被所有实例信任？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0007",
+      "category": "redis",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "Redis",
+        "主从"
+      ],
+      "question": "Spring Boot 4.2 让 spring.data.redis.database 对主从连接也生效，升级时可能出现什么数据错位？",
+      "aliases": [
+        "Redis 主从模式升级 Boot 4.2 后读不到数据，先查什么配置？"
+      ],
+      "answer": "此前该 database 索引主要作用于单机等连接，主从场景可能实际落在默认 0 号库；4.2 把它同样应用到 master/replica 连接，配置与行为终于一致，但依赖旧行为的服务升级后会突然切到配置指定的库，表现为缓存全 miss、锁与限流计数清零，严重时新旧实例读写不同库造成数据分裂。升级前应核对现网实际使用的库号，统一配置与存量数据所在库，必要时先迁移或双写过渡，并用启动日志与 keyspace 监控确认。教训是默认值修正也属于行为变更，要当数据迁移对待。",
+      "keyPoints": [
+        "配置开始对主从连接生效",
+        "旧行为依赖会导致切库",
+        "按数据迁移流程升级"
+      ],
+      "followUps": [
+        "为什么生产 Redis 不建议靠多 database 做业务隔离？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0008",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Spring AI",
+        "MCP",
+        "安全"
+      ],
+      "question": "Spring AI 2.1.1 修复 MCP 服务端会话与请求体问题后，自建 MCP 服务还应做哪些资源上限设计？",
+      "aliases": [
+        "MCP Streamable HTTP 服务防资源耗尽要限制哪些维度？"
+      ],
+      "answer": "2.1.1 修复了 Streamable HTTP starter 缺会话空闲超时与会话数上限、WebMVC 传输请求体无上限可远程耗尽堆的问题，说明长连接型 AI 服务的攻击面在会话生命周期与报文体积。应用层仍应补齐：网关请求体与并发上限、单租户会话配额、空闲与绝对超时、工具执行超时与取消传播、背压与队列深度限制，并对异常断开做资源回收。只升级版本不设配额，攻击者仍可用合法请求占满连接与线程。监控要能区分会话数、堆占用与工具耗时，告警才可定位。",
+      "keyPoints": [
+        "会话要有空闲超时与数量上限",
+        "请求体必须设硬上限",
+        "按租户配额防合法请求耗尽"
+      ],
+      "followUps": [
+        "MCP 工具长耗时执行时如何做取消与超时传播？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0009",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI",
+        "RAG",
+        "文档解析"
+      ],
+      "question": "用 Spring AI 解析用户上传的 PDF 做 RAG 入库时，为什么文档解析要按不可信输入设计？",
+      "aliases": [
+        "ParagraphPdfDocumentReader 的拒绝服务风险给 RAG 入库什么启示？"
+      ],
+      "answer": "2.1.1 修复了 ParagraphPdfDocumentReader 处理不可信 PDF 时的拒绝服务问题：恶意构造的 PDF 可用极小文件触发解析器大量 CPU、内存或超长文本，拖垮入库链路。设计上应把解析放在隔离的异步任务中，限制文件大小、页数、解压后体积与解析时长，超限直接拒绝并记录；解析结果再做文本长度与重复内容截断，Embedding 调用设批量与配额。同步接口只负责接收与校验类型，不直接解析。核心取舍是入库吞吐让位于可用性，单个坏文件不能影响在线问答。",
+      "keyPoints": [
+        "不可信文档可触发解析资源耗尽",
+        "解析要异步隔离并设多维上限",
+        "同步接口不直接做重解析"
+      ],
+      "followUps": [
+        "如何防止压缩炸弹类文档绕过文件大小限制？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0010",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "LLM",
+        "模型治理",
+        "Spring AI"
+      ],
+      "question": "Spring AI 2.1.1 因上游模型下线更换默认模型，这对生产应用的模型版本治理有什么启示？",
+      "aliases": [
+        "依赖框架默认模型名有什么风险，应该如何钉版？"
+      ],
+      "answer": "OpenAI 下线旧模型后，Spring AI 被迫把默认聊天与图像模型换成新版本，依赖默认值的应用升级框架就会无声切换模型，输出风格、成本、延迟与工具调用行为都可能变化，评测结论随之失效。生产应用应显式钉住模型名与关键参数，把模型变更当作发布变更：先跑离线评测集与成本对比，再灰度放量并监控拒答率、格式错误率与单请求成本；同时为模型下线预留替代映射与回滚开关。框架默认值只适合快速试用，不适合作为生产契约。",
+      "keyPoints": [
+        "默认模型变更等于行为变更",
+        "生产须显式钉版并走评测灰度",
+        "为上游下线预留替代与回滚"
+      ],
+      "followUps": [
+        "模型切换时离线评测集应覆盖哪些指标？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0011",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring AI",
+        "Redis",
+        "向量检索"
+      ],
+      "question": "Spring AI 修复 RedisVectorStore.searchByText 的过滤值转义后，RAG 多租户隔离还要注意什么？",
+      "aliases": [
+        "向量检索的元数据过滤为什么会成为租户隔离漏洞？"
+      ],
+      "answer": "修复前过滤值未充分转义时，包含特殊字符的租户标识或用户输入可能改变过滤表达式语义，绕过 tenant 条件召回他人文档，属于典型的过滤注入。修复后值按字面匹配，但应用层仍不能把隔离只押在字符串拼接上：租户条件应由服务端从登录态注入、禁止模型或前端改写，过滤构造用参数化 API 而非手拼表达式，并对跨租户召回做自动化回归测试。还要审计日志记录过滤条件与命中文档归属。向量库的过滤是安全边界，不是普通查询条件。",
+      "keyPoints": [
+        "未转义过滤值可改变表达式语义",
+        "租户条件须服务端注入",
+        "过滤构造要参数化并做回归测试"
+      ],
+      "followUps": [
+        "混合检索时如何保证全文与向量两路都带租户过滤？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0012",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "LangChain4j 1.25",
+        "Agent",
+        "工具补偿"
+      ],
+      "question": "LangChain4j 1.25 的工具补偿（compensation）解决什么问题，设计补偿动作时有哪些边界？",
+      "aliases": [
+        "Agent 工具执行一半失败时，补偿回滚该如何设计？"
+      ],
+      "answer": "Agent 多步调用工具时，前几步已产生副作用，后一步失败或被取消，系统会停在半完成状态；1.25 的补偿机制在工具错误重抛与取消时按已声明的撤销动作回滚。它只能撤销你写了补偿的操作，外部不可逆动作如已发送邮件、已扣款无法真正回滚，只能做冲正或人工处理。设计时每个写工具都要配幂等键与补偿动作，补偿本身也要可重试、可审计，并明确补偿失败时的告警与对账路径。取舍是开发成本上升，但没有补偿的 Agent 不应被授予多步写权限。",
+      "keyPoints": [
+        "补偿处理半完成状态",
+        "不可逆副作用只能冲正或人工介入",
+        "补偿动作需幂等可审计"
+      ],
+      "followUps": [
+        "工具补偿与分布式事务 Saga 有什么异同？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0013",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j 1.25",
+        "流式",
+        "异常处理"
+      ],
+      "question": "LangChain4j 1.25 把流式与异步调用的校验失败改为走 onError 或失败 Future，存量代码要改什么？",
+      "aliases": [
+        "升级 LangChain4j 后 try/catch 抓不到流式调用异常，为什么？"
+      ],
+      "answer": "1.25 起 StreamingChatModel.chat、TokenStream.start 与 chatAsync 对非法请求不再同步抛异常，而是通过 onError 回调或失败的 Future 报告，统一了异步错误通道。存量代码若只在调用处 try/catch、或只等 onCompleteResponse 而不在 onError 结束等待，就会出现异常被吞、请求悬挂或超时误报。迁移时要逐个检查流式入口：onError 必须释放资源并完成上层 Future，超时与取消路径也要收尾，并补非法参数的单元测试。原则是异步 API 的所有失败都应只有一个可观察出口。",
+      "keyPoints": [
+        "失败改走异步错误通道",
+        "只等成功回调会悬挂",
+        "onError 须收尾并补测试"
+      ],
+      "followUps": [
+        "流式响应中途失败时已输出内容该如何处理？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-18-0014",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI",
+        "Bedrock",
+        "Guardrails"
+      ],
+      "question": "Spring AI 2.1.1 支持 Bedrock Converse 的 Guardrails 后，应用层还要保留哪些自有校验？",
+      "aliases": [
+        "云厂商 Guardrails 能替代应用自己的内容与业务校验吗？"
+      ],
+      "answer": "2.1.1 允许通过 BedrockChatOptions 或 spring.ai.bedrock.converse.chat.guardrail-* 属性为 Converse 调用指定 Guardrail 的 ID 与版本，把敏感内容、主题边界等策略交给云侧执行，好处是策略集中、更新快。但它只覆盖该供应商链路，切换模型或自建检索时策略即失效；且它不懂业务规则，如金额上限、权限范围、数据归属。应用层仍要保留输入脱敏、工具权限校验、输出结构与业务校验，并记录 Guardrail 拦截原因做审计。云策略是纵深防御的一层，不是唯一防线。",
+      "keyPoints": [
+        "Guardrail 按 ID 与版本显式绑定",
+        "只覆盖单一供应商链路",
+        "业务校验与权限控制仍在应用层"
+      ],
+      "followUps": [
+        "Guardrail 拦截时如何给用户可解释的反馈？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    }
+  ]
+}
