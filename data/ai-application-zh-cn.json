@@ -3,7 +3,7 @@
   "bankId": "ai-application-zh-cn",
   "title": "AI 应用开发",
   "language": "zh-CN",
-  "version": 6,
+  "version": 7,
   "questions": [
     {
       "id": "ai-application-zh-cn-0001",
@@ -2907,6 +2907,188 @@
       "followUps": [
         "技能更新后如何灰度到部分用户？",
         "如何检测技能文本中的提示注入？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0097",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Spring AI",
+        "MCP",
+        "安全"
+      ],
+      "question": "Spring AI 2.1.1 修复 MCP 服务端会话与请求体问题后，自建 MCP 服务还应做哪些资源上限设计？",
+      "aliases": [
+        "MCP Streamable HTTP 服务防资源耗尽要限制哪些维度？"
+      ],
+      "answer": "2.1.1 修复了 Streamable HTTP starter 缺会话空闲超时与会话数上限、WebMVC 传输请求体无上限可远程耗尽堆的问题，说明长连接型 AI 服务的攻击面在会话生命周期与报文体积。应用层仍应补齐：网关请求体与并发上限、单租户会话配额、空闲与绝对超时、工具执行超时与取消传播、背压与队列深度限制，并对异常断开做资源回收。只升级版本不设配额，攻击者仍可用合法请求占满连接与线程。监控要能区分会话数、堆占用与工具耗时，告警才可定位。",
+      "keyPoints": [
+        "会话要有空闲超时与数量上限",
+        "请求体必须设硬上限",
+        "按租户配额防合法请求耗尽"
+      ],
+      "followUps": [
+        "MCP 工具长耗时执行时如何做取消与超时传播？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0098",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI",
+        "RAG",
+        "文档解析"
+      ],
+      "question": "用 Spring AI 解析用户上传的 PDF 做 RAG 入库时，为什么文档解析要按不可信输入设计？",
+      "aliases": [
+        "ParagraphPdfDocumentReader 的拒绝服务风险给 RAG 入库什么启示？"
+      ],
+      "answer": "2.1.1 修复了 ParagraphPdfDocumentReader 处理不可信 PDF 时的拒绝服务问题：恶意构造的 PDF 可用极小文件触发解析器大量 CPU、内存或超长文本，拖垮入库链路。设计上应把解析放在隔离的异步任务中，限制文件大小、页数、解压后体积与解析时长，超限直接拒绝并记录；解析结果再做文本长度与重复内容截断，Embedding 调用设批量与配额。同步接口只负责接收与校验类型，不直接解析。核心取舍是入库吞吐让位于可用性，单个坏文件不能影响在线问答。",
+      "keyPoints": [
+        "不可信文档可触发解析资源耗尽",
+        "解析要异步隔离并设多维上限",
+        "同步接口不直接做重解析"
+      ],
+      "followUps": [
+        "如何防止压缩炸弹类文档绕过文件大小限制？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0099",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "LLM",
+        "模型治理",
+        "Spring AI"
+      ],
+      "question": "Spring AI 2.1.1 因上游模型下线更换默认模型，这对生产应用的模型版本治理有什么启示？",
+      "aliases": [
+        "依赖框架默认模型名有什么风险，应该如何钉版？"
+      ],
+      "answer": "OpenAI 下线旧模型后，Spring AI 被迫把默认聊天与图像模型换成新版本，依赖默认值的应用升级框架就会无声切换模型，输出风格、成本、延迟与工具调用行为都可能变化，评测结论随之失效。生产应用应显式钉住模型名与关键参数，把模型变更当作发布变更：先跑离线评测集与成本对比，再灰度放量并监控拒答率、格式错误率与单请求成本；同时为模型下线预留替代映射与回滚开关。框架默认值只适合快速试用，不适合作为生产契约。",
+      "keyPoints": [
+        "默认模型变更等于行为变更",
+        "生产须显式钉版并走评测灰度",
+        "为上游下线预留替代与回滚"
+      ],
+      "followUps": [
+        "模型切换时离线评测集应覆盖哪些指标？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0100",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring AI",
+        "Redis",
+        "向量检索"
+      ],
+      "question": "Spring AI 修复 RedisVectorStore.searchByText 的过滤值转义后，RAG 多租户隔离还要注意什么？",
+      "aliases": [
+        "向量检索的元数据过滤为什么会成为租户隔离漏洞？"
+      ],
+      "answer": "修复前过滤值未充分转义时，包含特殊字符的租户标识或用户输入可能改变过滤表达式语义，绕过 tenant 条件召回他人文档，属于典型的过滤注入。修复后值按字面匹配，但应用层仍不能把隔离只押在字符串拼接上：租户条件应由服务端从登录态注入、禁止模型或前端改写，过滤构造用参数化 API 而非手拼表达式，并对跨租户召回做自动化回归测试。还要审计日志记录过滤条件与命中文档归属。向量库的过滤是安全边界，不是普通查询条件。",
+      "keyPoints": [
+        "未转义过滤值可改变表达式语义",
+        "租户条件须服务端注入",
+        "过滤构造要参数化并做回归测试"
+      ],
+      "followUps": [
+        "混合检索时如何保证全文与向量两路都带租户过滤？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0101",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "LangChain4j 1.25",
+        "Agent",
+        "工具补偿"
+      ],
+      "question": "LangChain4j 1.25 的工具补偿（compensation）解决什么问题，设计补偿动作时有哪些边界？",
+      "aliases": [
+        "Agent 工具执行一半失败时，补偿回滚该如何设计？"
+      ],
+      "answer": "Agent 多步调用工具时，前几步已产生副作用，后一步失败或被取消，系统会停在半完成状态；1.25 的补偿机制在工具错误重抛与取消时按已声明的撤销动作回滚。它只能撤销你写了补偿的操作，外部不可逆动作如已发送邮件、已扣款无法真正回滚，只能做冲正或人工处理。设计时每个写工具都要配幂等键与补偿动作，补偿本身也要可重试、可审计，并明确补偿失败时的告警与对账路径。取舍是开发成本上升，但没有补偿的 Agent 不应被授予多步写权限。",
+      "keyPoints": [
+        "补偿处理半完成状态",
+        "不可逆副作用只能冲正或人工介入",
+        "补偿动作需幂等可审计"
+      ],
+      "followUps": [
+        "工具补偿与分布式事务 Saga 有什么异同？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0102",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j 1.25",
+        "流式",
+        "异常处理"
+      ],
+      "question": "LangChain4j 1.25 把流式与异步调用的校验失败改为走 onError 或失败 Future，存量代码要改什么？",
+      "aliases": [
+        "升级 LangChain4j 后 try/catch 抓不到流式调用异常，为什么？"
+      ],
+      "answer": "1.25 起 StreamingChatModel.chat、TokenStream.start 与 chatAsync 对非法请求不再同步抛异常，而是通过 onError 回调或失败的 Future 报告，统一了异步错误通道。存量代码若只在调用处 try/catch、或只等 onCompleteResponse 而不在 onError 结束等待，就会出现异常被吞、请求悬挂或超时误报。迁移时要逐个检查流式入口：onError 必须释放资源并完成上层 Future，超时与取消路径也要收尾，并补非法参数的单元测试。原则是异步 API 的所有失败都应只有一个可观察出口。",
+      "keyPoints": [
+        "失败改走异步错误通道",
+        "只等成功回调会悬挂",
+        "onError 须收尾并补测试"
+      ],
+      "followUps": [
+        "流式响应中途失败时已输出内容该如何处理？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0103",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI",
+        "Bedrock",
+        "Guardrails"
+      ],
+      "question": "Spring AI 2.1.1 支持 Bedrock Converse 的 Guardrails 后，应用层还要保留哪些自有校验？",
+      "aliases": [
+        "云厂商 Guardrails 能替代应用自己的内容与业务校验吗？"
+      ],
+      "answer": "2.1.1 允许通过 BedrockChatOptions 或 spring.ai.bedrock.converse.chat.guardrail-* 属性为 Converse 调用指定 Guardrail 的 ID 与版本，把敏感内容、主题边界等策略交给云侧执行，好处是策略集中、更新快。但它只覆盖该供应商链路，切换模型或自建检索时策略即失效；且它不懂业务规则，如金额上限、权限范围、数据归属。应用层仍要保留输入脱敏、工具权限校验、输出结构与业务校验，并记录 Guardrail 拦截原因做审计。云策略是纵深防御的一层，不是唯一防线。",
+      "keyPoints": [
+        "Guardrail 按 ID 与版本显式绑定",
+        "只覆盖单一供应商链路",
+        "业务校验与权限控制仍在应用层"
+      ],
+      "followUps": [
+        "Guardrail 拦截时如何给用户可解释的反馈？"
       ],
       "source": {
         "kind": "original"
