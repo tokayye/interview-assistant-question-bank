@@ -9,11 +9,11 @@ InterviewAssistantAndroid 的独立开源面试题库。本仓库只维护结构
 
 ## 当前状态
 
-当前共 **558 道原创题**，覆盖 `technical`、`coding`、`sql`、`system_design`、`behavioral`、`scenario` 六种题型。题库按技术分类持续扩充；历史知识点只保留覆盖范围，题目与答案均独立原创编写。
+当前共 **561 道原创题**，覆盖 `technical`、`coding`、`sql`、`system_design`、`behavioral`、`scenario` 六种题型。题库按技术分类持续扩充；历史知识点只保留覆盖范围，题目与答案均独立原创编写。
 
 | 文件 | 分类 | 题数 |
 | --- | --- | ---: |
-| `data/ai-application-zh-cn.json` | AI 应用开发 | 103 |
+| `data/ai-application-zh-cn.json` | AI 应用开发 | 106 |
 | `data/algorithms-zh-cn.json` | 算法与数据结构 | 2 |
 | `data/behavioral-zh-cn.json` | 行为面试 | 9 |
 | `data/career-zh-cn.json` | 简历、谈薪与自我介绍 | 6 |
