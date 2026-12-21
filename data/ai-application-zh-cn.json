@@ -3,7 +3,7 @@
   "bankId": "ai-application-zh-cn",
   "title": "AI 应用开发",
   "language": "zh-CN",
-  "version": 7,
+  "version": 8,
   "questions": [
     {
       "id": "ai-application-zh-cn-0001",
@@ -3093,6 +3093,9 @@
       "source": {
         "kind": "original"
       }
-    }
+    },
+      {"id":"ai-application-zh-cn-0104","category":"ai-application","type":"technical","difficulty":"hard","tags":["Spring AI Agent","A2A","Agent2Agent","多智能体"],"question":"Spring AI Agent 支持 A2A 协议后，调用远程 Agent 与调用本地工具或 MCP 服务有什么本质区别？","aliases":["A2ARemoteAgent 把远程 Agent 当本地节点用，代价是什么？","A2A 与 MCP 的分工边界在哪里？"],"answer":"A2A 是 Agent 与 Agent 之间的开放协议：远程方以 Agent Card 描述自己的技能与接口，调用方用 A2ARemoteAgent 把它包装成类型化的 Agent 节点放进自己的图里，内部再把领域对象转换成协议的 Message Part 与 Artifact。它与 MCP 的分工不同：MCP 解决模型如何调用工具与读取资源，A2A 解决一个完整的 Agent 如何把任务委托给另一个独立运行、可能异构实现的 Agent，任务有自己的生命周期状态与产物。代价是远程调用引入网络失败、超时与版本兼容问题，默认等待上限为 5 分钟需按业务调整；Agent Card 的来源必须可信，卡里声明的接口地址与技能不能无条件信任，凭据只能发给预期的接收方。且该模块仍处于孵化阶段，API 可能变化，生产引入要隔离在适配层。","keyPoints":["A2A 是 Agent 间委托协议，MCP 是模型调用工具的协议","Agent Card 描述技能与接口，远程 Agent 被包装成本地图节点","任务有生命周期状态与产物，不是一次函数调用","需治理超时、卡来源信任与凭据接收方，模块仍孵化"],"followUps":["Agent Card 被篡改会带来什么风险，如何校验？","远程 Agent 任务失败或被取消时，本地图应如何收尾？"],"source":{"kind":"original"}},
+    {"id":"ai-application-zh-cn-0105","category":"ai-application","type":"technical","difficulty":"hard","tags":["Spring AI Agent","A2A","HumanInTheLoop","Checkpoint"],"question":"A2A 场景下人工审批为什么能跨 Agent 暂停与恢复，服务端要补齐哪些状态设计？","aliases":["远程 Agent 进入 input-required 状态后本地如何恢复？","跨网络 HumanInTheLoop 的检查点要存在哪？"],"answer":"关键在状态映射：A2A 的 task 对应 Spring AI Agent 的 run，contextId 对应 session。远程 Agent 执行到需要人工确认的节点时中断运行并保存检查点，任务进入 input-required 状态；调用方本地节点随之以 InteractionRequiredException 中断并保存自己的检查点，此时两边都没有线程在等待。人工答复后，调用方恢复本地运行，答复作为同一 task 的新消息发出，远程方凭检查点从中断处继续。前提是两边都启用 CheckpointFeature 且检查点持久化，进程重启或隔天答复仍能恢复；服务端还要给审批设过期与身份校验，恢复执行前重新核对权限与业务状态，并用幂等键防止同一答复被重复提交导致写操作执行两次。","keyPoints":["task 对应 run、contextId 对应 session 的状态映射","input-required 即远程运行中断，两边都落检查点","答复作为同 task 消息恢复远程运行","检查点须持久化，审批要过期、验身份、防重放"],"followUps":["检查点存储不可用时审批流程如何降级？","审批等待期间远程 Agent 发版，检查点兼容如何处理？"],"source":{"kind":"original"}},
+    {"id":"ai-application-zh-cn-0106","category":"ai-application","type":"scenario","difficulty":"medium","tags":["Spring AI Agent","A2A","Agent Card","服务暴露"],"question":"把内部 Agent 暴露为 A2A 服务时，如何控制暴露面与传输选型？","aliases":["AdvertisedAgent 与 ConvertingAgent 分别负责什么？","A2A 三种传输 JSON-RPC、HTTP+JSON、gRPC 如何选？"],"answer":"暴露面由显式声明控制：只有被声明为 AdvertisedAgent bean 的 Agent 才会被发布，组合内部的子 Agent 不声明就保持私有；ConvertingAgent 负责在领域类型与协议 Part/Artifact 之间转换，并可启用检查点与会话特性。Agent Card 发布在 /.well-known/agent-card.json，卡中每个接口绑定一个传输与协议版本，服务端按传输拆成独立模块，只引入要提供的那种：JSON-RPC 与 HTTP+JSON 走 Spring MVC 路由、便于网关治理，gRPC 适合内部高吞吐与强类型场景。选型之外还要补齐协议之外的治理：接口鉴权与租户配额、任务数与请求体上限、卡中技能描述与实际能力一致性校验，以及协议版本并存时的路由与下线策略，避免把内部 Agent 直接裸奔到公网。","keyPoints":["只有声明 AdvertisedAgent 的 Agent 才对外暴露","ConvertingAgent 做类型转换并启用检查点与会话","按传输拆模块，只引入要提供的那种","鉴权、配额与版本下线等治理需应用层补齐"],"followUps":["Agent Card 里的技能描述写得过宽有什么风险？","同一 Agent 同时提供两种传输时如何保证行为一致？"],"source":{"kind":"original"}}
   ]
 }
