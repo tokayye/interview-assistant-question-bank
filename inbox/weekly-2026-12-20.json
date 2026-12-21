@@ -1,0 +1,387 @@
+{
+  "schemaVersion": 1,
+  "bankId": "weekly-2026-12-20",
+  "version": 1,
+  "title": "每周新题 2026-12-20",
+  "language": "zh-CN",
+  "questions": [
+    {
+      "id": "weekly-2026-12-20-0001",
+      "category": "concurrency",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "结构化并发",
+        "JEP 543"
+      ],
+      "question": "JDK 28 结构化并发转正（JEP 543）后，从 JDK 26 预览版迁移与从 JDK 27 迁移有何不同？",
+      "aliases": [
+        "StructuredTaskScope 转正后，旧预览代码要改哪些 API？"
+      ],
+      "answer": "JEP 543 与 JDK 27 的第七次预览无 API 变化，从 27 迁移主要是去掉编译与运行的 --enable-preview，前提是没有其他预览特性在用。从 JDK 26 或更早迁移则要改代码：内置抛异常的 Joiner 改抛 ExecutionException 而非预览期的 FailedException，自定义 Joiner 需处理表示 join() 异常类型的第三个类型参数，超时回调与 Joiner.awaitAll() 等旧形态也不再可用。工程上应先确认现网到底跑在哪个预览版本，再决定是只改构建参数还是改异常与超时处理，并补多子任务同时失败时只保证报告其中一个失败的测试，避免依赖未规定的失败顺序。",
+      "keyPoints": [
+        "27 到 28 只去预览开关",
+        "26 及更早要改异常与 Joiner 形态",
+        "多失败时报告哪个未作规定"
+      ],
+      "followUps": [
+        "结构化并发与虚拟线程配合时如何限制下游并发？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0002",
+      "category": "jvm",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "ZGC",
+        "JEP 545"
+      ],
+      "question": "JDK 28 ZGC 快速启动与预热（JEP 545）把堆内存准备移到并发线程后，原有 -Xms 与 AlwaysPreTouch 调优应如何复测？",
+      "aliases": [
+        "ZGC 不再需要靠大初始堆加预触摸换预热速度了吗？"
+      ],
+      "answer": "过去 ZGC 要在小初始堆的快启动与大堆加 -XX:+AlwaysPreTouch 的快预热之间二选一；JEP 545 让专用并发线程在应用运行的同时提交、预触摸内存，Linux 6.1 以上还能把 4KB 页合并为 2MB 页，准备工作不再压在启动路径上，但会占用一部分 CPU 预算。复测时应去掉历史预触摸参数做对照，观察首响时间、达到峰值吞吐的时间、预热期 CPU 与延迟抖动，并注意案例中的大幅收益还叠加了 JEP 546 自适应堆大小，不能全算到 545 头上。容器 CPU 配额紧张时，并发准备与业务线程争抢可能抵消收益。",
+      "keyPoints": [
+        "内存准备从启动路径移到并发线程",
+        "Linux 大页合并依赖内核版本",
+        "收益要与自适应堆大小分开归因"
+      ],
+      "followUps": [
+        "并发预触摸的 CPU 预算在小规格容器里如何评估？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0003",
+      "category": "jvm",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "JDK 28",
+        "JEP 539",
+        "严格初始化"
+      ],
+      "question": "JDK 28 严格字段初始化（JEP 539）为什么不是给业务代码用的新修饰符，它为值对象解决了什么问题？",
+      "aliases": [
+        "ACC_STRICT_INIT 对 final 字段的可见性保证有什么变化？"
+      ],
+      "answer": "JEP 539 是 JVM 层预览特性，类文件用 ACC_STRICT_INIT 标记字段，由编译器决定哪些字段适用，Java 语言没有新增修饰符。被标记的字段必须先写后读，默认值 0 或 null 永不被观察；若同时是 final，首次读到的值永不改变，JIT 因此可把它当作可信常量复用。值对象完全由字段值定义，若初始化期间能读到默认值，其相等性与哈希就会自相矛盾，所以值类字段自动严格初始化。代价是深反射与序列化等改写 final 的手段对这类字段失效，框架作者需提前适配，业务代码现阶段只需理解其语义边界。",
+      "keyPoints": [
+        "编译器标记而非语言修饰符",
+        "严格 final 可被 JIT 当常量",
+        "深反射改写路径被堵死"
+      ],
+      "followUps": [
+        "严格初始化与记录类字段有什么关系？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0004",
+      "category": "java",
+      "type": "scenario",
+      "difficulty": "easy",
+      "tags": [
+        "JDK 28",
+        "JEP 541",
+        "macOS"
+      ],
+      "question": "JDK 28 把 macOS/x64 端口标记为待移除（JEP 541），仍在 Intel Mac 上构建的团队应提前做什么？",
+      "aliases": [
+        "macOS Intel 版 JDK 被弃用后，CI 与本地开发如何过渡？"
+      ],
+      "answer": "JEP 541 只是弃用待移除，JDK 28 仍可运行，但后续版本将不再提供 macOS/x64 构建，继续把发布流水线绑在 Intel Mac 上等于给升级设上限。团队应先盘点哪些环节依赖该平台：本地开发、CI 构建、原生库打包与签名公证，区分哪些只是跑 Java 字节码、可迁到 ARM64 或 Linux 构建机，哪些真的产出 x64 原生工件需要保留旧 JDK 单独维护。取舍上不要等到移除版本才被迫迁移，应把构建矩阵先行切换并验证原生依赖的架构覆盖，旧机器只留作存量支持。",
+      "keyPoints": [
+        "弃用待移除不等于立即不可用",
+        "先盘点构建与原生工件依赖",
+        "构建矩阵提前迁到 ARM64 或 Linux"
+      ],
+      "followUps": [
+        "跨架构构建时如何验证原生库没有悄悄降级？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0005",
+      "category": "spring",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "Tomcat",
+        "重定向"
+      ],
+      "question": "Spring Boot 4.2 把 Tomcat 相对重定向改为默认开启，升级后哪些客户端会受影响？",
+      "aliases": [
+        "升级 Boot 4.2 后 Location 头从绝对 URL 变相对路径，要查什么？"
+      ],
+      "answer": "4.2 起 server.tomcat.servlet.use-relative-redirects 默认 true，与 Tomcat 自身默认对齐，重定向的 Location 从带主机名的绝对 URL 变为相对路径，相关属性也迁到 server.tomcat.servlet 命名空间。浏览器对两者都能处理，受影响的是按字符串比对完整 URL 的测试、移动端或第三方客户端，以及依赖绝对地址做回调校验的逻辑；好处是反向代理后不再拼出错误的内部主机名。升级前应抓取登录跳转、支付回跳等关键重定向的响应头做对照，确认客户端能解析相对地址，确需旧行为再显式设为 false 并写明原因，避免无意识回退。",
+      "keyPoints": [
+        "默认值与 Tomcat 对齐",
+        "受影响的是比对绝对 URL 的客户端",
+        "相对地址避免代理后拼错主机名"
+      ],
+      "followUps": [
+        "重定向地址生成与转发头信任策略如何配合？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0006",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "配置绑定",
+        "DefaultValue"
+      ],
+      "question": "Spring Boot 4.2 让 @DefaultValue 支持占位符后，写配置默认值时要防哪些坑？",
+      "aliases": [
+        "配置默认值引用另一个属性时，占位符解析失败会怎样？"
+      ],
+      "answer": "4.2 起 @DefaultValue 中的 ${...} 占位符会在属性绑定时解析，默认值可以跟随 spring.application.name 等其他属性，不必在多处重复写死字面量。坑在于占位符无 fallback 且无法解析时不会启动失败，而是把占位符字面文本绑进去，问题会以怪异的运行时值形式暴露；因此每个占位符都应带自己的 :fallback，或对绑定结果加校验。另外该能力在 4.1 不解析、只会得到字面文本，若同一代码库要兼容 4.1 的共享库不能依赖它。原则是让默认值可推导，但推导失败必须显式可见。",
+      "keyPoints": [
+        "占位符在绑定阶段解析",
+        "无 fallback 时字面文本静默绑定",
+        "兼容旧版本时不能依赖该特性"
+      ],
+      "followUps": [
+        "配置默认值推导与环境变量覆盖的优先级如何验证？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0007",
+      "category": "spring",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "Buildpacks",
+        "容器镜像"
+      ],
+      "question": "Spring Boot 4.2 的 Buildpacks 默认构建器换到 Ubuntu 26.04 后，镜像构建流水线要复测什么？",
+      "aliases": [
+        "spring-boot:build-image 升级后镜像起不来或变大，先查什么？"
+      ],
+      "answer": "4.2 把 spring-boot:build-image 的默认构建器换成基于 Ubuntu 26.04 的 paketobuildpacks/ubuntu-resolute-builder，并支持把构建缓存放到容器仓库，让临时 CI 执行机也能复用分层缓存。复测重点有三：基础系统升级带来的动态库与字体、时区等运行时差异；缓存改走仓库后的拉取权限与失效策略；以及已知兼容问题——构建包自动启用的 Spring Cloud Bindings 与 Boot 4.2 不兼容时应用会启动失败。工程上应把构建器版本钉住并在流水线里做镜像冒烟启动，而不是只看构建成功，基础镜像变更要当依赖升级对待。",
+      "keyPoints": [
+        "默认基础系统升到 Ubuntu 26.04",
+        "构建缓存可放容器仓库复用",
+        "注意 Cloud Bindings 兼容问题"
+      ],
+      "followUps": [
+        "构建缓存跨执行机复用时如何防缓存投毒？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0008",
+      "category": "message-queue",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "Pulsar",
+        "消息中间件"
+      ],
+      "question": "Spring Boot 4.2 弃用 Apache Pulsar 支持后，存量 Pulsar 服务应如何规划迁移？",
+      "aliases": [
+        "spring-boot-starter-pulsar 被弃用，消息服务要马上换中间件吗？"
+      ],
+      "answer": "弃用的原因是 Spring for Apache Pulsar 已移交 Apache 软件基金会、更名为 Apache Pulsar 的 Spring 支持，2.0.8 是 Spring 旗下最后一版，Boot 的 spring-boot-starter-pulsar 随之弃用。这不等于 Pulsar 本身停更，存量服务不必急着换中间件，但要规划依赖坐标与自动配置的切换：确认新 starter 的版本节奏、配置属性是否兼容、健康检查与指标命名是否变化，并在测试环境验证生产者确认、订阅模式与死信处理等关键语义。取舍是短期可停留在旧版换取稳定，但要设定期限，避免安全修复无人跟进。",
+      "keyPoints": [
+        "弃用源于项目移交而非停更",
+        "迁移重点是坐标与自动配置兼容",
+        "停留旧版要设安全修复期限"
+      ],
+      "followUps": [
+        "切换消息客户端 starter 时如何做双写或灰度验证？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0009",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring AI Agent",
+        "ModelGraphAgent",
+        "检查点"
+      ],
+      "question": "Spring AI Agent 0.8.0 的 ModelGraphAgent 用类型化图编排 Agent，相比自由循环的工具调用解决了什么，又有什么代价？",
+      "aliases": [
+        "把 Agent 做成类型化图，为什么能在编译期发现步骤衔接错误？"
+      ],
+      "answer": "ModelGraphAgent 把模型调用、确定性检查、人工审批等步骤建成节点与边带泛型类型的图，上一步输出与下一步输入类型不匹配时编译期或 IDE 即可报错，而不是运行时才发现结构对不上；配合 CheckpointFeature，每步后落检查点，进程崩溃或等待人工输入后可从中断处恢复，不必重跑已完成步骤。代价是它仍是实验项目、计划并入 Spring AI 3.0，API 可能变化，且图式编排牺牲了自由循环的灵活性，流式输出在检查节点完成前已经发出的部分也不受事后检查约束。适合流程相对固定、需要审计与恢复的场景，探索型任务则过重。",
+      "keyPoints": [
+        "类型化图把衔接错误提前到编译期",
+        "检查点支持崩溃与人工等待后恢复",
+        "实验阶段 API 可能变化"
+      ],
+      "followUps": [
+        "检查点存储选内存与文件时分别适合什么场景？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0010",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j 1.25",
+        "Agent 可观测性",
+        "规划模型"
+      ],
+      "question": "LangChain4j 1.25 让 AgentListener 能看到规划模型的回答后，多 Agent 系统的成本与决策审计应如何补齐？",
+      "aliases": [
+        "Supervisor 选了哪个子 Agent，为什么以前在监听器里看不到？"
+      ],
+      "answer": "多 Agent 编排里，除了各子 Agent 的模型调用，Supervisor 或决策路由还会单独调用规划模型决定下一步调谁，这部分此前不在监听器视野内，成本统计会漏、选错子 Agent 也无从复盘。1.25 通过 onPlannerModelResponse 把规划模型的回答、模型名与 token 用量报给 AgentListener，审计链才完整。落地时应把规划调用与子 Agent 调用用同一 trace 关联，分别统计 token 与延迟，并对规划回答做脱敏采样存储，避免把完整提示词与业务数据无差别落日志。取舍是可观测性越细，存储与隐私成本越高，应按决策重要性分级保留。",
+      "keyPoints": [
+        "规划模型调用纳入监听范围",
+        "回答、模型名与用量可审计",
+        "与子 Agent 调用同一 trace 关联"
+      ],
+      "followUps": [
+        "规划模型选错子 Agent 时如何用审计数据改进提示词？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0011",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j 1.25",
+        "工具护栏",
+        "Agent 安全"
+      ],
+      "question": "LangChain4j 1.25 的工具输入与输出护栏分别拦什么，为什么不能只靠模型自觉？",
+      "aliases": [
+        "ToolInputGuardrail 校验失败时，工具还会执行吗？"
+      ],
+      "answer": "1.25 为 AI Service 的工具调用加了输入与输出两道护栏：输入护栏在工具执行前检查模型给出的参数，如金额为正、目标在白名单内，校验失败不执行工具，而是把失败原因回给模型让它修正或放弃；输出护栏检查工具返回内容，拦截超长、含敏感字段或格式异常的结果再进入上下文。不能只靠模型自觉，是因为提示注入或模型幻觉都可能生成形式合法但业务非法的参数，护栏把校验放在确定性代码里。设计时护栏规则应与工具权限、人工审批分工：护栏管参数合理性，审批管谁有权执行，失败信息回给模型时还要注意不泄露内部规则细节。",
+      "keyPoints": [
+        "输入护栏在执行前拦非法参数",
+        "输出护栏过滤工具返回内容",
+        "确定性校验不依赖模型自觉"
+      ],
+      "followUps": [
+        "护栏拒绝后如何防止模型反复重试同一非法调用？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0012",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "LangChain4j 1.25",
+        "MCP",
+        "传输定制"
+      ],
+      "question": "LangChain4j 1.25 的 McpTransportCustomizer 能统一改所有 MCP 传输配置，为什么它同时是供应链风险点？",
+      "aliases": [
+        "用 ServiceLoader 注册的 MCP 传输定制器，权限边界在哪里？"
+      ],
+      "answer": "McpTransportCustomizer 通过 ServiceLoader 发现，可在每个 Streamable HTTP 与 WebSocket MCP 传输创建时统一改配置，如走公司代理、注入超时，框架与库不必逐个改应用代码；它作用在构建器副本上、按优先级依次执行，最后改的生效，stdio 传输不走它。风险在于定制器能改连接目标与请求头，等于能把带 API Key 的请求改道到任意地址，且它被标注为内部 SPI、可能在任何版本变更。工程上只能把可信依赖放上类路径，升级时审计新增的 META-INF/services 注册，并为代理与超时等关键配置加启动断言，防止被静默改写。",
+      "keyPoints": [
+        "统一改代理与超时等传输配置",
+        "能改目标与请求头故须可信",
+        "内部 SPI 可能随版本变化"
+      ],
+      "followUps": [
+        "如何审计类路径里注册了哪些 ServiceLoader 实现？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0013",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j 1.25",
+        "Gemini",
+        "内置工具"
+      ],
+      "question": "LangChain4j 1.25 允许 Gemini 内置工具与自有工具同时使用，组合时要控制哪些边界？",
+      "aliases": [
+        "Google Search、代码执行与自有函数工具一起开，有什么风险？"
+      ],
+      "answer": "1.25 起 Gemini 的 Google Search、Google Maps、URL 上下文与代码执行等内置工具可与应用自有工具在同一次调用中并存，模型自行决定用哪个，省去分轮编排。边界在于：内置工具的执行与计费在供应商侧，搜索与抓取的外部内容是不可信输入，可能带提示注入去诱导调用自有写工具；代码执行的结果也要按不可信数据处理。工程上应把自有写工具继续放在审批与护栏之后，限制内置工具的可用集合，记录每次调用实际用了哪些工具以便审计与成本归因，并为供应商工具不可用时准备降级路径，避免把可用性全押在一家。",
+      "keyPoints": [
+        "内置与自有工具可同轮并存",
+        "外部内容是不可信输入",
+        "写工具仍需审批与护栏"
+      ],
+      "followUps": [
+        "如何统计内置工具与自有工具各自的成本与命中率？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-20-0014",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI 2.1.1",
+        "MCP",
+        "STDIO"
+      ],
+      "question": "Spring AI 2.1.1 为现代 MCP 客户端加了 STDIO 连接，把本地进程当工具服务时要做哪些隔离？",
+      "aliases": [
+        "MCP STDIO 传输为什么比 HTTP 传输更需要进程级防护？"
+      ],
+      "answer": "STDIO 传输由客户端拉起本地子进程、经标准输入输出通信，工具服务与应用同机运行，天然拥有启动用户的权限，能读文件、访问内网，风险高于远程 HTTP 服务。隔离上应只允许白名单命令与参数，禁止把模型生成的字符串拼进启动命令；为子进程设工作目录、环境变量最小集、资源与运行时长上限，输出做大小截断与格式校验；进程崩溃或挂死时要能回收并熔断，避免拖垮应用线程。取舍是 STDIO 部署简单、延迟低，适合本地开发与受控工具，面向多租户或不可信工具时应优先用带认证与配额的远程传输。",
+      "keyPoints": [
+        "子进程继承启动用户权限",
+        "命令白名单与环境最小化",
+        "多租户场景优先远程传输"
+      ],
+      "followUps": [
+        "STDIO 子进程的日志与协议流混在一起时如何排查？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    }
+  ]
+}

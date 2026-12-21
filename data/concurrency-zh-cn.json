@@ -3,7 +3,7 @@
   "bankId": "concurrency-zh-cn",
   "title": "Java 并发编程",
   "language": "zh-CN",
-  "version": 4,
+  "version": 5,
   "questions": [
     {
       "id": "concurrency-zh-cn-0001",
@@ -1506,6 +1506,32 @@
       "followUps": [
         "一个子任务失败时，其他子任务如何取消？",
         "它与 CompletableFuture.allOf 的取舍是什么？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "concurrency-zh-cn-0050",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "结构化并发",
+        "JEP 543"
+      ],
+      "question": "JDK 28 结构化并发转正（JEP 543）后，从 JDK 26 预览版迁移与从 JDK 27 迁移有何不同？",
+      "aliases": [
+        "StructuredTaskScope 转正后，旧预览代码要改哪些 API？"
+      ],
+      "answer": "JEP 543 与 JDK 27 的第七次预览无 API 变化，从 27 迁移主要是去掉编译与运行的 --enable-preview，前提是没有其他预览特性在用。从 JDK 26 或更早迁移则要改代码：内置抛异常的 Joiner 改抛 ExecutionException 而非预览期的 FailedException，自定义 Joiner 需处理表示 join() 异常类型的第三个类型参数，超时回调与 Joiner.awaitAll() 等旧形态也不再可用。工程上应先确认现网到底跑在哪个预览版本，再决定是只改构建参数还是改异常与超时处理，并补多子任务同时失败时只保证报告其中一个失败的测试，避免依赖未规定的失败顺序。",
+      "keyPoints": [
+        "27 到 28 只去预览开关",
+        "26 及更早要改异常与 Joiner 形态",
+        "多失败时报告哪个未作规定"
+      ],
+      "followUps": [
+        "结构化并发与虚拟线程配合时如何限制下游并发？"
       ],
       "source": {
         "kind": "original"
