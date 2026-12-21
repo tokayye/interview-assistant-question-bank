@@ -3,7 +3,7 @@
   "bankId": "ai-application-zh-cn",
   "title": "AI 应用开发",
   "language": "zh-CN",
-  "version": 8,
+  "version": 9,
   "questions": [
     {
       "id": "ai-application-zh-cn-0001",
@@ -3094,8 +3094,251 @@
         "kind": "original"
       }
     },
-      {"id":"ai-application-zh-cn-0104","category":"ai-application","type":"technical","difficulty":"hard","tags":["Spring AI Agent","A2A","Agent2Agent","多智能体"],"question":"Spring AI Agent 支持 A2A 协议后，调用远程 Agent 与调用本地工具或 MCP 服务有什么本质区别？","aliases":["A2ARemoteAgent 把远程 Agent 当本地节点用，代价是什么？","A2A 与 MCP 的分工边界在哪里？"],"answer":"A2A 是 Agent 与 Agent 之间的开放协议：远程方以 Agent Card 描述自己的技能与接口，调用方用 A2ARemoteAgent 把它包装成类型化的 Agent 节点放进自己的图里，内部再把领域对象转换成协议的 Message Part 与 Artifact。它与 MCP 的分工不同：MCP 解决模型如何调用工具与读取资源，A2A 解决一个完整的 Agent 如何把任务委托给另一个独立运行、可能异构实现的 Agent，任务有自己的生命周期状态与产物。代价是远程调用引入网络失败、超时与版本兼容问题，默认等待上限为 5 分钟需按业务调整；Agent Card 的来源必须可信，卡里声明的接口地址与技能不能无条件信任，凭据只能发给预期的接收方。且该模块仍处于孵化阶段，API 可能变化，生产引入要隔离在适配层。","keyPoints":["A2A 是 Agent 间委托协议，MCP 是模型调用工具的协议","Agent Card 描述技能与接口，远程 Agent 被包装成本地图节点","任务有生命周期状态与产物，不是一次函数调用","需治理超时、卡来源信任与凭据接收方，模块仍孵化"],"followUps":["Agent Card 被篡改会带来什么风险，如何校验？","远程 Agent 任务失败或被取消时，本地图应如何收尾？"],"source":{"kind":"original"}},
-    {"id":"ai-application-zh-cn-0105","category":"ai-application","type":"technical","difficulty":"hard","tags":["Spring AI Agent","A2A","HumanInTheLoop","Checkpoint"],"question":"A2A 场景下人工审批为什么能跨 Agent 暂停与恢复，服务端要补齐哪些状态设计？","aliases":["远程 Agent 进入 input-required 状态后本地如何恢复？","跨网络 HumanInTheLoop 的检查点要存在哪？"],"answer":"关键在状态映射：A2A 的 task 对应 Spring AI Agent 的 run，contextId 对应 session。远程 Agent 执行到需要人工确认的节点时中断运行并保存检查点，任务进入 input-required 状态；调用方本地节点随之以 InteractionRequiredException 中断并保存自己的检查点，此时两边都没有线程在等待。人工答复后，调用方恢复本地运行，答复作为同一 task 的新消息发出，远程方凭检查点从中断处继续。前提是两边都启用 CheckpointFeature 且检查点持久化，进程重启或隔天答复仍能恢复；服务端还要给审批设过期与身份校验，恢复执行前重新核对权限与业务状态，并用幂等键防止同一答复被重复提交导致写操作执行两次。","keyPoints":["task 对应 run、contextId 对应 session 的状态映射","input-required 即远程运行中断，两边都落检查点","答复作为同 task 消息恢复远程运行","检查点须持久化，审批要过期、验身份、防重放"],"followUps":["检查点存储不可用时审批流程如何降级？","审批等待期间远程 Agent 发版，检查点兼容如何处理？"],"source":{"kind":"original"}},
-    {"id":"ai-application-zh-cn-0106","category":"ai-application","type":"scenario","difficulty":"medium","tags":["Spring AI Agent","A2A","Agent Card","服务暴露"],"question":"把内部 Agent 暴露为 A2A 服务时，如何控制暴露面与传输选型？","aliases":["AdvertisedAgent 与 ConvertingAgent 分别负责什么？","A2A 三种传输 JSON-RPC、HTTP+JSON、gRPC 如何选？"],"answer":"暴露面由显式声明控制：只有被声明为 AdvertisedAgent bean 的 Agent 才会被发布，组合内部的子 Agent 不声明就保持私有；ConvertingAgent 负责在领域类型与协议 Part/Artifact 之间转换，并可启用检查点与会话特性。Agent Card 发布在 /.well-known/agent-card.json，卡中每个接口绑定一个传输与协议版本，服务端按传输拆成独立模块，只引入要提供的那种：JSON-RPC 与 HTTP+JSON 走 Spring MVC 路由、便于网关治理，gRPC 适合内部高吞吐与强类型场景。选型之外还要补齐协议之外的治理：接口鉴权与租户配额、任务数与请求体上限、卡中技能描述与实际能力一致性校验，以及协议版本并存时的路由与下线策略，避免把内部 Agent 直接裸奔到公网。","keyPoints":["只有声明 AdvertisedAgent 的 Agent 才对外暴露","ConvertingAgent 做类型转换并启用检查点与会话","按传输拆模块，只引入要提供的那种","鉴权、配额与版本下线等治理需应用层补齐"],"followUps":["Agent Card 里的技能描述写得过宽有什么风险？","同一 Agent 同时提供两种传输时如何保证行为一致？"],"source":{"kind":"original"}}
+    {
+      "id": "ai-application-zh-cn-0104",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring AI Agent",
+        "A2A",
+        "Agent2Agent",
+        "多智能体"
+      ],
+      "question": "Spring AI Agent 支持 A2A 协议后，调用远程 Agent 与调用本地工具或 MCP 服务有什么本质区别？",
+      "aliases": [
+        "A2ARemoteAgent 把远程 Agent 当本地节点用，代价是什么？",
+        "A2A 与 MCP 的分工边界在哪里？"
+      ],
+      "answer": "A2A 是 Agent 与 Agent 之间的开放协议：远程方以 Agent Card 描述自己的技能与接口，调用方用 A2ARemoteAgent 把它包装成类型化的 Agent 节点放进自己的图里，内部再把领域对象转换成协议的 Message Part 与 Artifact。它与 MCP 的分工不同：MCP 解决模型如何调用工具与读取资源，A2A 解决一个完整的 Agent 如何把任务委托给另一个独立运行、可能异构实现的 Agent，任务有自己的生命周期状态与产物。代价是远程调用引入网络失败、超时与版本兼容问题，默认等待上限为 5 分钟需按业务调整；Agent Card 的来源必须可信，卡里声明的接口地址与技能不能无条件信任，凭据只能发给预期的接收方。且该模块仍处于孵化阶段，API 可能变化，生产引入要隔离在适配层。",
+      "keyPoints": [
+        "A2A 是 Agent 间委托协议，MCP 是模型调用工具的协议",
+        "Agent Card 描述技能与接口，远程 Agent 被包装成本地图节点",
+        "任务有生命周期状态与产物，不是一次函数调用",
+        "需治理超时、卡来源信任与凭据接收方，模块仍孵化"
+      ],
+      "followUps": [
+        "Agent Card 被篡改会带来什么风险，如何校验？",
+        "远程 Agent 任务失败或被取消时，本地图应如何收尾？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0105",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring AI Agent",
+        "A2A",
+        "HumanInTheLoop",
+        "Checkpoint"
+      ],
+      "question": "A2A 场景下人工审批为什么能跨 Agent 暂停与恢复，服务端要补齐哪些状态设计？",
+      "aliases": [
+        "远程 Agent 进入 input-required 状态后本地如何恢复？",
+        "跨网络 HumanInTheLoop 的检查点要存在哪？"
+      ],
+      "answer": "关键在状态映射：A2A 的 task 对应 Spring AI Agent 的 run，contextId 对应 session。远程 Agent 执行到需要人工确认的节点时中断运行并保存检查点，任务进入 input-required 状态；调用方本地节点随之以 InteractionRequiredException 中断并保存自己的检查点，此时两边都没有线程在等待。人工答复后，调用方恢复本地运行，答复作为同一 task 的新消息发出，远程方凭检查点从中断处继续。前提是两边都启用 CheckpointFeature 且检查点持久化，进程重启或隔天答复仍能恢复；服务端还要给审批设过期与身份校验，恢复执行前重新核对权限与业务状态，并用幂等键防止同一答复被重复提交导致写操作执行两次。",
+      "keyPoints": [
+        "task 对应 run、contextId 对应 session 的状态映射",
+        "input-required 即远程运行中断，两边都落检查点",
+        "答复作为同 task 消息恢复远程运行",
+        "检查点须持久化，审批要过期、验身份、防重放"
+      ],
+      "followUps": [
+        "检查点存储不可用时审批流程如何降级？",
+        "审批等待期间远程 Agent 发版，检查点兼容如何处理？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0106",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI Agent",
+        "A2A",
+        "Agent Card",
+        "服务暴露"
+      ],
+      "question": "把内部 Agent 暴露为 A2A 服务时，如何控制暴露面与传输选型？",
+      "aliases": [
+        "AdvertisedAgent 与 ConvertingAgent 分别负责什么？",
+        "A2A 三种传输 JSON-RPC、HTTP+JSON、gRPC 如何选？"
+      ],
+      "answer": "暴露面由显式声明控制：只有被声明为 AdvertisedAgent bean 的 Agent 才会被发布，组合内部的子 Agent 不声明就保持私有；ConvertingAgent 负责在领域类型与协议 Part/Artifact 之间转换，并可启用检查点与会话特性。Agent Card 发布在 /.well-known/agent-card.json，卡中每个接口绑定一个传输与协议版本，服务端按传输拆成独立模块，只引入要提供的那种：JSON-RPC 与 HTTP+JSON 走 Spring MVC 路由、便于网关治理，gRPC 适合内部高吞吐与强类型场景。选型之外还要补齐协议之外的治理：接口鉴权与租户配额、任务数与请求体上限、卡中技能描述与实际能力一致性校验，以及协议版本并存时的路由与下线策略，避免把内部 Agent 直接裸奔到公网。",
+      "keyPoints": [
+        "只有声明 AdvertisedAgent 的 Agent 才对外暴露",
+        "ConvertingAgent 做类型转换并启用检查点与会话",
+        "按传输拆模块，只引入要提供的那种",
+        "鉴权、配额与版本下线等治理需应用层补齐"
+      ],
+      "followUps": [
+        "Agent Card 里的技能描述写得过宽有什么风险？",
+        "同一 Agent 同时提供两种传输时如何保证行为一致？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0107",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring AI Agent",
+        "ModelGraphAgent",
+        "检查点"
+      ],
+      "question": "Spring AI Agent 0.8.0 的 ModelGraphAgent 用类型化图编排 Agent，相比自由循环的工具调用解决了什么，又有什么代价？",
+      "aliases": [
+        "把 Agent 做成类型化图，为什么能在编译期发现步骤衔接错误？"
+      ],
+      "answer": "ModelGraphAgent 把模型调用、确定性检查、人工审批等步骤建成节点与边带泛型类型的图，上一步输出与下一步输入类型不匹配时编译期或 IDE 即可报错，而不是运行时才发现结构对不上；配合 CheckpointFeature，每步后落检查点，进程崩溃或等待人工输入后可从中断处恢复，不必重跑已完成步骤。代价是它仍是实验项目、计划并入 Spring AI 3.0，API 可能变化，且图式编排牺牲了自由循环的灵活性，流式输出在检查节点完成前已经发出的部分也不受事后检查约束。适合流程相对固定、需要审计与恢复的场景，探索型任务则过重。",
+      "keyPoints": [
+        "类型化图把衔接错误提前到编译期",
+        "检查点支持崩溃与人工等待后恢复",
+        "实验阶段 API 可能变化"
+      ],
+      "followUps": [
+        "检查点存储选内存与文件时分别适合什么场景？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0108",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j 1.25",
+        "Agent 可观测性",
+        "规划模型"
+      ],
+      "question": "LangChain4j 1.25 让 AgentListener 能看到规划模型的回答后，多 Agent 系统的成本与决策审计应如何补齐？",
+      "aliases": [
+        "Supervisor 选了哪个子 Agent，为什么以前在监听器里看不到？"
+      ],
+      "answer": "多 Agent 编排里，除了各子 Agent 的模型调用，Supervisor 或决策路由还会单独调用规划模型决定下一步调谁，这部分此前不在监听器视野内，成本统计会漏、选错子 Agent 也无从复盘。1.25 通过 onPlannerModelResponse 把规划模型的回答、模型名与 token 用量报给 AgentListener，审计链才完整。落地时应把规划调用与子 Agent 调用用同一 trace 关联，分别统计 token 与延迟，并对规划回答做脱敏采样存储，避免把完整提示词与业务数据无差别落日志。取舍是可观测性越细，存储与隐私成本越高，应按决策重要性分级保留。",
+      "keyPoints": [
+        "规划模型调用纳入监听范围",
+        "回答、模型名与用量可审计",
+        "与子 Agent 调用同一 trace 关联"
+      ],
+      "followUps": [
+        "规划模型选错子 Agent 时如何用审计数据改进提示词？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0109",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j 1.25",
+        "工具护栏",
+        "Agent 安全"
+      ],
+      "question": "LangChain4j 1.25 的工具输入与输出护栏分别拦什么，为什么不能只靠模型自觉？",
+      "aliases": [
+        "ToolInputGuardrail 校验失败时，工具还会执行吗？"
+      ],
+      "answer": "1.25 为 AI Service 的工具调用加了输入与输出两道护栏：输入护栏在工具执行前检查模型给出的参数，如金额为正、目标在白名单内，校验失败不执行工具，而是把失败原因回给模型让它修正或放弃；输出护栏检查工具返回内容，拦截超长、含敏感字段或格式异常的结果再进入上下文。不能只靠模型自觉，是因为提示注入或模型幻觉都可能生成形式合法但业务非法的参数，护栏把校验放在确定性代码里。设计时护栏规则应与工具权限、人工审批分工：护栏管参数合理性，审批管谁有权执行，失败信息回给模型时还要注意不泄露内部规则细节。",
+      "keyPoints": [
+        "输入护栏在执行前拦非法参数",
+        "输出护栏过滤工具返回内容",
+        "确定性校验不依赖模型自觉"
+      ],
+      "followUps": [
+        "护栏拒绝后如何防止模型反复重试同一非法调用？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0110",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "LangChain4j 1.25",
+        "MCP",
+        "传输定制"
+      ],
+      "question": "LangChain4j 1.25 的 McpTransportCustomizer 能统一改所有 MCP 传输配置，为什么它同时是供应链风险点？",
+      "aliases": [
+        "用 ServiceLoader 注册的 MCP 传输定制器，权限边界在哪里？"
+      ],
+      "answer": "McpTransportCustomizer 通过 ServiceLoader 发现，可在每个 Streamable HTTP 与 WebSocket MCP 传输创建时统一改配置，如走公司代理、注入超时，框架与库不必逐个改应用代码；它作用在构建器副本上、按优先级依次执行，最后改的生效，stdio 传输不走它。风险在于定制器能改连接目标与请求头，等于能把带 API Key 的请求改道到任意地址，且它被标注为内部 SPI、可能在任何版本变更。工程上只能把可信依赖放上类路径，升级时审计新增的 META-INF/services 注册，并为代理与超时等关键配置加启动断言，防止被静默改写。",
+      "keyPoints": [
+        "统一改代理与超时等传输配置",
+        "能改目标与请求头故须可信",
+        "内部 SPI 可能随版本变化"
+      ],
+      "followUps": [
+        "如何审计类路径里注册了哪些 ServiceLoader 实现？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0111",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j 1.25",
+        "Gemini",
+        "内置工具"
+      ],
+      "question": "LangChain4j 1.25 允许 Gemini 内置工具与自有工具同时使用，组合时要控制哪些边界？",
+      "aliases": [
+        "Google Search、代码执行与自有函数工具一起开，有什么风险？"
+      ],
+      "answer": "1.25 起 Gemini 的 Google Search、Google Maps、URL 上下文与代码执行等内置工具可与应用自有工具在同一次调用中并存，模型自行决定用哪个，省去分轮编排。边界在于：内置工具的执行与计费在供应商侧，搜索与抓取的外部内容是不可信输入，可能带提示注入去诱导调用自有写工具；代码执行的结果也要按不可信数据处理。工程上应把自有写工具继续放在审批与护栏之后，限制内置工具的可用集合，记录每次调用实际用了哪些工具以便审计与成本归因，并为供应商工具不可用时准备降级路径，避免把可用性全押在一家。",
+      "keyPoints": [
+        "内置与自有工具可同轮并存",
+        "外部内容是不可信输入",
+        "写工具仍需审批与护栏"
+      ],
+      "followUps": [
+        "如何统计内置工具与自有工具各自的成本与命中率？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0112",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring AI 2.1.1",
+        "MCP",
+        "STDIO"
+      ],
+      "question": "Spring AI 2.1.1 为现代 MCP 客户端加了 STDIO 连接，把本地进程当工具服务时要做哪些隔离？",
+      "aliases": [
+        "MCP STDIO 传输为什么比 HTTP 传输更需要进程级防护？"
+      ],
+      "answer": "STDIO 传输由客户端拉起本地子进程、经标准输入输出通信，工具服务与应用同机运行，天然拥有启动用户的权限，能读文件、访问内网，风险高于远程 HTTP 服务。隔离上应只允许白名单命令与参数，禁止把模型生成的字符串拼进启动命令；为子进程设工作目录、环境变量最小集、资源与运行时长上限，输出做大小截断与格式校验；进程崩溃或挂死时要能回收并熔断，避免拖垮应用线程。取舍是 STDIO 部署简单、延迟低，适合本地开发与受控工具，面向多租户或不可信工具时应优先用带认证与配额的远程传输。",
+      "keyPoints": [
+        "子进程继承启动用户权限",
+        "命令白名单与环境最小化",
+        "多租户场景优先远程传输"
+      ],
+      "followUps": [
+        "STDIO 子进程的日志与协议流混在一起时如何排查？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    }
   ]
 }

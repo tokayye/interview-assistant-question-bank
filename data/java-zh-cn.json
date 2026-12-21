@@ -3,7 +3,7 @@
   "bankId": "java-zh-cn",
   "title": "Java 核心与并发",
   "language": "zh-CN",
-  "version": 8,
+  "version": 9,
   "questions": [
     {
       "aliases": [
@@ -1588,6 +1588,32 @@
       "source": {
         "kind": "original"
       }
+    },
+    {
+      "aliases": [
+        "macOS Intel 版 JDK 被弃用后，CI 与本地开发如何过渡？"
+      ],
+      "answer": "JEP 541 只是弃用待移除，JDK 28 仍可运行，但后续版本将不再提供 macOS/x64 构建，继续把发布流水线绑在 Intel Mac 上等于给升级设上限。团队应先盘点哪些环节依赖该平台：本地开发、CI 构建、原生库打包与签名公证，区分哪些只是跑 Java 字节码、可迁到 ARM64 或 Linux 构建机，哪些真的产出 x64 原生工件需要保留旧 JDK 单独维护。取舍上不要等到移除版本才被迫迁移，应把构建矩阵先行切换并验证原生依赖的架构覆盖，旧机器只留作存量支持。",
+      "difficulty": "easy",
+      "followUps": [
+        "跨架构构建时如何验证原生库没有悄悄降级？"
+      ],
+      "id": "java-zh-cn-0051",
+      "keyPoints": [
+        "弃用待移除不等于立即不可用",
+        "先盘点构建与原生工件依赖",
+        "构建矩阵提前迁到 ARM64 或 Linux"
+      ],
+      "question": "JDK 28 把 macOS/x64 端口标记为待移除（JEP 541），仍在 Intel Mac 上构建的团队应提前做什么？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "JDK 28",
+        "JEP 541",
+        "macOS"
+      ],
+      "type": "scenario"
     }
   ]
 }

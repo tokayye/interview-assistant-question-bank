@@ -3,7 +3,7 @@
   "bankId": "spring-zh-cn",
   "title": "Spring 与 Spring Boot",
   "language": "zh-CN",
-  "version": 7,
+  "version": 8,
   "questions": [
     {
       "aliases": [
@@ -1528,6 +1528,84 @@
       "source": {
         "kind": "original"
       }
+    },
+    {
+      "aliases": [
+        "升级 Boot 4.2 后 Location 头从绝对 URL 变相对路径，要查什么？"
+      ],
+      "answer": "4.2 起 server.tomcat.servlet.use-relative-redirects 默认 true，与 Tomcat 自身默认对齐，重定向的 Location 从带主机名的绝对 URL 变为相对路径，相关属性也迁到 server.tomcat.servlet 命名空间。浏览器对两者都能处理，受影响的是按字符串比对完整 URL 的测试、移动端或第三方客户端，以及依赖绝对地址做回调校验的逻辑；好处是反向代理后不再拼出错误的内部主机名。升级前应抓取登录跳转、支付回跳等关键重定向的响应头做对照，确认客户端能解析相对地址，确需旧行为再显式设为 false 并写明原因，避免无意识回退。",
+      "difficulty": "medium",
+      "followUps": [
+        "重定向地址生成与转发头信任策略如何配合？"
+      ],
+      "id": "spring-zh-cn-0053",
+      "keyPoints": [
+        "默认值与 Tomcat 对齐",
+        "受影响的是比对绝对 URL 的客户端",
+        "相对地址避免代理后拼错主机名"
+      ],
+      "question": "Spring Boot 4.2 把 Tomcat 相对重定向改为默认开启，升级后哪些客户端会受影响？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Spring Boot 4.2",
+        "Tomcat",
+        "重定向"
+      ],
+      "type": "scenario"
+    },
+    {
+      "aliases": [
+        "配置默认值引用另一个属性时，占位符解析失败会怎样？"
+      ],
+      "answer": "4.2 起 @DefaultValue 中的 ${...} 占位符会在属性绑定时解析，默认值可以跟随 spring.application.name 等其他属性，不必在多处重复写死字面量。坑在于占位符无 fallback 且无法解析时不会启动失败，而是把占位符字面文本绑进去，问题会以怪异的运行时值形式暴露；因此每个占位符都应带自己的 :fallback，或对绑定结果加校验。另外该能力在 4.1 不解析、只会得到字面文本，若同一代码库要兼容 4.1 的共享库不能依赖它。原则是让默认值可推导，但推导失败必须显式可见。",
+      "difficulty": "medium",
+      "followUps": [
+        "配置默认值推导与环境变量覆盖的优先级如何验证？"
+      ],
+      "id": "spring-zh-cn-0054",
+      "keyPoints": [
+        "占位符在绑定阶段解析",
+        "无 fallback 时字面文本静默绑定",
+        "兼容旧版本时不能依赖该特性"
+      ],
+      "question": "Spring Boot 4.2 让 @DefaultValue 支持占位符后，写配置默认值时要防哪些坑？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Spring Boot 4.2",
+        "配置绑定",
+        "DefaultValue"
+      ],
+      "type": "technical"
+    },
+    {
+      "aliases": [
+        "spring-boot:build-image 升级后镜像起不来或变大，先查什么？"
+      ],
+      "answer": "4.2 把 spring-boot:build-image 的默认构建器换成基于 Ubuntu 26.04 的 paketobuildpacks/ubuntu-resolute-builder，并支持把构建缓存放到容器仓库，让临时 CI 执行机也能复用分层缓存。复测重点有三：基础系统升级带来的动态库与字体、时区等运行时差异；缓存改走仓库后的拉取权限与失效策略；以及已知兼容问题——构建包自动启用的 Spring Cloud Bindings 与 Boot 4.2 不兼容时应用会启动失败。工程上应把构建器版本钉住并在流水线里做镜像冒烟启动，而不是只看构建成功，基础镜像变更要当依赖升级对待。",
+      "difficulty": "medium",
+      "followUps": [
+        "构建缓存跨执行机复用时如何防缓存投毒？"
+      ],
+      "id": "spring-zh-cn-0055",
+      "keyPoints": [
+        "默认基础系统升到 Ubuntu 26.04",
+        "构建缓存可放容器仓库复用",
+        "注意 Cloud Bindings 兼容问题"
+      ],
+      "question": "Spring Boot 4.2 的 Buildpacks 默认构建器换到 Ubuntu 26.04 后，镜像构建流水线要复测什么？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Spring Boot 4.2",
+        "Buildpacks",
+        "容器镜像"
+      ],
+      "type": "scenario"
     }
   ]
 }

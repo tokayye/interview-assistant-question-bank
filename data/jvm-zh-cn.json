@@ -3,7 +3,7 @@
   "bankId": "jvm-zh-cn",
   "title": "JVM",
   "language": "zh-CN",
-  "version": 5,
+  "version": 6,
   "questions": [
     {
       "id": "jvm-zh-cn-0001",
@@ -1020,6 +1020,58 @@
       ],
       "followUps": [
         "自适应堆与 Kubernetes 内存 request 应如何配合？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "jvm-zh-cn-0034",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "ZGC",
+        "JEP 545"
+      ],
+      "question": "JDK 28 ZGC 快速启动与预热（JEP 545）把堆内存准备移到并发线程后，原有 -Xms 与 AlwaysPreTouch 调优应如何复测？",
+      "aliases": [
+        "ZGC 不再需要靠大初始堆加预触摸换预热速度了吗？"
+      ],
+      "answer": "过去 ZGC 要在小初始堆的快启动与大堆加 -XX:+AlwaysPreTouch 的快预热之间二选一；JEP 545 让专用并发线程在应用运行的同时提交、预触摸内存，Linux 6.1 以上还能把 4KB 页合并为 2MB 页，准备工作不再压在启动路径上，但会占用一部分 CPU 预算。复测时应去掉历史预触摸参数做对照，观察首响时间、达到峰值吞吐的时间、预热期 CPU 与延迟抖动，并注意案例中的大幅收益还叠加了 JEP 546 自适应堆大小，不能全算到 545 头上。容器 CPU 配额紧张时，并发准备与业务线程争抢可能抵消收益。",
+      "keyPoints": [
+        "内存准备从启动路径移到并发线程",
+        "Linux 大页合并依赖内核版本",
+        "收益要与自适应堆大小分开归因"
+      ],
+      "followUps": [
+        "并发预触摸的 CPU 预算在小规格容器里如何评估？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "jvm-zh-cn-0035",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "JDK 28",
+        "JEP 539",
+        "严格初始化"
+      ],
+      "question": "JDK 28 严格字段初始化（JEP 539）为什么不是给业务代码用的新修饰符，它为值对象解决了什么问题？",
+      "aliases": [
+        "ACC_STRICT_INIT 对 final 字段的可见性保证有什么变化？"
+      ],
+      "answer": "JEP 539 是 JVM 层预览特性，类文件用 ACC_STRICT_INIT 标记字段，由编译器决定哪些字段适用，Java 语言没有新增修饰符。被标记的字段必须先写后读，默认值 0 或 null 永不被观察；若同时是 final，首次读到的值永不改变，JIT 因此可把它当作可信常量复用。值对象完全由字段值定义，若初始化期间能读到默认值，其相等性与哈希就会自相矛盾，所以值类字段自动严格初始化。代价是深反射与序列化等改写 final 的手段对这类字段失效，框架作者需提前适配，业务代码现阶段只需理解其语义边界。",
+      "keyPoints": [
+        "编译器标记而非语言修饰符",
+        "严格 final 可被 JIT 当常量",
+        "深反射改写路径被堵死"
+      ],
+      "followUps": [
+        "严格初始化与记录类字段有什么关系？"
       ],
       "source": {
         "kind": "original"
