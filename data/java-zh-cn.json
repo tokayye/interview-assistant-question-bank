@@ -3,7 +3,7 @@
   "bankId": "java-zh-cn",
   "title": "Java 核心与并发",
   "language": "zh-CN",
-  "version": 9,
+  "version": 10,
   "questions": [
     {
       "aliases": [
@@ -1614,6 +1614,33 @@
         "macOS"
       ],
       "type": "scenario"
+    },
+    {
+      "id": "java-zh-cn-0052",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "模式匹配",
+        "预览特性"
+      ],
+      "question": "JDK 28 撤下已预览五轮的原始类型模式后，用过该特性的代码应如何迁移，这件事对使用预览特性的团队有什么启示？",
+      "aliases": [
+        "Primitive Types in Patterns 被移除后 case int 这类写法怎么办？"
+      ],
+      "answer": "原始类型模式自 JDK 23 预览到 JDK 27，JDK 28 中被整体撤下，连 --enable-preview 也无法启用，原因是其核心的无损数值转换语义可能要随 Valhalla 的用户自定义数值类型重新设计，不宜先定型。迁移时把 instanceof 原始类型与 switch 中的窄化模式改写为显式范围判断和转换，记录模式中与组件类型完全一致的原始类型仍是 JDK 21 已转正的用法，不受影响。还要注意早期 EA 构建编译出的 class 文件可能在同版本新构建上假装能跑，必须全量 clean 重建。启示是预览轮次多不等于接近转正，生产代码使用预览特性要有可回退的隔离层。",
+      "keyPoints": [
+        "JDK 28 撤下且 --enable-preview 也不能启用",
+        "撤下原因是无损转换语义要等 Valhalla 定型",
+        "改写为显式范围判断，记录模式精确匹配不受影响",
+        "EA 构建产物需 clean 重建防假兼容"
+      ],
+      "followUps": [
+        "团队如何治理预览特性进入生产代码的审批？"
+      ],
+      "source": {
+        "kind": "original"
+      }
     }
   ]
 }

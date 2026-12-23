@@ -3,7 +3,7 @@
   "bankId": "jvm-zh-cn",
   "title": "JVM",
   "language": "zh-CN",
-  "version": 6,
+  "version": 7,
   "questions": [
     {
       "id": "jvm-zh-cn-0001",
@@ -1072,6 +1072,60 @@
       ],
       "followUps": [
         "严格初始化与记录类字段有什么关系？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "jvm-zh-cn-0036",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "Shenandoah",
+        "JEP 535"
+      ],
+      "question": "JDK 28 将 Shenandoah 分代模式设为默认（JEP 535）后，只写 -XX:+UseShenandoahGC 的服务升级时要复测什么？",
+      "aliases": [
+        "ShenandoahGCMode 默认值变化对存量调优有什么影响？"
+      ],
+      "answer": "JEP 535 把 ShenandoahGCMode 的默认值从 satb 改为 generational，非分代模式被标记为待移除，显式写 satb 仍可运行但会告警。分代模式按对象存活周期划分年轻代与老年代，多数朝生夕死的对象不必每次全堆扫描，通常吞吐更好；但为非分代模式调过的堆大小、并发线程与触发阈值未必最优，GC 日志格式和管理接口数据也会变化，解析日志的看板可能静默失效。升级应做同流量回放，对比停顿、吞吐、CPU 与老年代增长，并确认所用发行版包含 Shenandoah；把 satb 当长期方案不可取，它只是争取迁移时间的回退开关。",
+      "keyPoints": [
+        "默认值由 satb 变为 generational，非分代待移除",
+        "分代收益来自短命对象不必全堆扫描",
+        "旧调优参数与 GC 日志解析都要复测",
+        "显式 satb 只是临时回退"
+      ],
+      "followUps": [
+        "哪些负载可能在分代模式下反而退化？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "jvm-zh-cn-0037",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "jlink",
+        "调试符号"
+      ],
+      "question": "JDK 28 的 jlink --strip-debug 开始一并排除外部原生调试符号文件后，构建自定义运行时镜像的流水线要检查什么？",
+      "aliases": [
+        "jlink 镜像升级 JDK 28 后 .debuginfo 文件为什么消失了？"
+      ],
+      "answer": "此前 --strip-debug 只剥离内嵌在二进制里的符号，若源 JDK 以 external 方式构建，.debuginfo、.diz、.dSYM、.pdb 等外部符号文件会被原样拷进镜像，镜像既没真正瘦身，也可能带出本不该分发的调试信息。JDK 28 起这些文件按平台被排除，默认配置的发行版 JDK 本就没有外部符号，不受影响。流水线要确认两件事：一是是否有人依赖镜像内符号做线上 native 崩溃符号化，若依赖，应改用 --strip-java-debug-attributes 加 --strip-native-debug-symbols=exclude-debuginfo-files，并把符号单独归档到制品库按版本对应；二是镜像体积与内容清单做前后对比，防止把变化误判为构建故障。",
+      "keyPoints": [
+        "旧行为会漏拷外部符号文件进镜像",
+        "JDK 28 按平台排除 debuginfo/dSYM/pdb 等",
+        "依赖符号化时改用细粒度选项并单独归档符号",
+        "默认发行版 JDK 不受影响"
+      ],
+      "followUps": [
+        "符号文件单独归档时如何与镜像版本对应？"
       ],
       "source": {
         "kind": "original"

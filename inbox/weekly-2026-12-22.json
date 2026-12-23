@@ -1,0 +1,401 @@
+{
+  "schemaVersion": 1,
+  "bankId": "weekly-2026-12-22",
+  "version": 1,
+  "title": "每周新题 2026-12-22",
+  "language": "zh-CN",
+  "questions": [
+    {
+      "id": "weekly-2026-12-22-0001",
+      "category": "jvm",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "Shenandoah",
+        "JEP 535"
+      ],
+      "question": "JDK 28 将 Shenandoah 分代模式设为默认（JEP 535）后，只写 -XX:+UseShenandoahGC 的服务升级时要复测什么？",
+      "aliases": [
+        "ShenandoahGCMode 默认值变化对存量调优有什么影响？"
+      ],
+      "answer": "JEP 535 把 ShenandoahGCMode 的默认值从 satb 改为 generational，非分代模式被标记为待移除，显式写 satb 仍可运行但会告警。分代模式按对象存活周期划分年轻代与老年代，多数朝生夕死的对象不必每次全堆扫描，通常吞吐更好；但为非分代模式调过的堆大小、并发线程与触发阈值未必最优，GC 日志格式和管理接口数据也会变化，解析日志的看板可能静默失效。升级应做同流量回放，对比停顿、吞吐、CPU 与老年代增长，并确认所用发行版包含 Shenandoah；把 satb 当长期方案不可取，它只是争取迁移时间的回退开关。",
+      "keyPoints": [
+        "默认值由 satb 变为 generational，非分代待移除",
+        "分代收益来自短命对象不必全堆扫描",
+        "旧调优参数与 GC 日志解析都要复测",
+        "显式 satb 只是临时回退"
+      ],
+      "followUps": [
+        "哪些负载可能在分代模式下反而退化？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0002",
+      "category": "java",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "模式匹配",
+        "预览特性"
+      ],
+      "question": "JDK 28 撤下已预览五轮的原始类型模式后，用过该特性的代码应如何迁移，这件事对使用预览特性的团队有什么启示？",
+      "aliases": [
+        "Primitive Types in Patterns 被移除后 case int 这类写法怎么办？"
+      ],
+      "answer": "原始类型模式自 JDK 23 预览到 JDK 27，JDK 28 中被整体撤下，连 --enable-preview 也无法启用，原因是其核心的无损数值转换语义可能要随 Valhalla 的用户自定义数值类型重新设计，不宜先定型。迁移时把 instanceof 原始类型与 switch 中的窄化模式改写为显式范围判断和转换，记录模式中与组件类型完全一致的原始类型仍是 JDK 21 已转正的用法，不受影响。还要注意早期 EA 构建编译出的 class 文件可能在同版本新构建上假装能跑，必须全量 clean 重建。启示是预览轮次多不等于接近转正，生产代码使用预览特性要有可回退的隔离层。",
+      "keyPoints": [
+        "JDK 28 撤下且 --enable-preview 也不能启用",
+        "撤下原因是无损转换语义要等 Valhalla 定型",
+        "改写为显式范围判断，记录模式精确匹配不受影响",
+        "EA 构建产物需 clean 重建防假兼容"
+      ],
+      "followUps": [
+        "团队如何治理预览特性进入生产代码的审批？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0003",
+      "category": "jvm",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "jlink",
+        "调试符号"
+      ],
+      "question": "JDK 28 的 jlink --strip-debug 开始一并排除外部原生调试符号文件后，构建自定义运行时镜像的流水线要检查什么？",
+      "aliases": [
+        "jlink 镜像升级 JDK 28 后 .debuginfo 文件为什么消失了？"
+      ],
+      "answer": "此前 --strip-debug 只剥离内嵌在二进制里的符号，若源 JDK 以 external 方式构建，.debuginfo、.diz、.dSYM、.pdb 等外部符号文件会被原样拷进镜像，镜像既没真正瘦身，也可能带出本不该分发的调试信息。JDK 28 起这些文件按平台被排除，默认配置的发行版 JDK 本就没有外部符号，不受影响。流水线要确认两件事：一是是否有人依赖镜像内符号做线上 native 崩溃符号化，若依赖，应改用 --strip-java-debug-attributes 加 --strip-native-debug-symbols=exclude-debuginfo-files，并把符号单独归档到制品库按版本对应；二是镜像体积与内容清单做前后对比，防止把变化误判为构建故障。",
+      "keyPoints": [
+        "旧行为会漏拷外部符号文件进镜像",
+        "JDK 28 按平台排除 debuginfo/dSYM/pdb 等",
+        "依赖符号化时改用细粒度选项并单独归档符号",
+        "默认发行版 JDK 不受影响"
+      ],
+      "followUps": [
+        "符号文件单独归档时如何与镜像版本对应？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0004",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Framework 7.1",
+        "JdbcClient",
+        "批量更新"
+      ],
+      "question": "Spring Framework 7.1 给 JdbcClient 增加流式批量更新 API 后，DAO 层从 JdbcTemplate.batchUpdate 迁移时要注意什么？",
+      "aliases": [
+        "JdbcClient 的 batch() 与 JdbcTemplate 批量更新有何区别？"
+      ],
+      "answer": "7.1 前 JdbcClient 擅长单条命名参数查询与更新，批量场景仍要退回 JdbcTemplate.batchUpdate；新增的 batch() 让同一条 SQL 的多组参数以 entry 逐条累积后一次执行，命名参数与记录组件绑定可以延续单条写法的风格，DAO 不必再混用两套 API。迁移时注意三点：同一批内不要混用命名与位置参数；批量只是把多次执行交给 JDBC 驱动合并，不自带事务语义，要原子性仍需外层 @Transactional；返回的更新计数在不同驱动下可能为 SUCCESS_NO_INFO，不能把计数当作逐行成功证明，关键写入应靠约束与回查兜底。批大小也要设上限，避免一次拼出超大批次压垮数据库。",
+      "keyPoints": [
+        "batch() 以 entry 累积同 SQL 的多组参数",
+        "命名与位置参数不要在同一批混用",
+        "批量不等于事务，原子性靠外层事务",
+        "更新计数不可靠，批大小需设上限"
+      ],
+      "followUps": [
+        "大批量写入时批大小与事务边界如何取舍？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0005",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Framework 7.1",
+        "Multipart",
+        "RestClient"
+      ],
+      "question": "Spring Framework 7.1 新增可读可写的 MultipartHttpMessageConverter 后，客户端与测试代码有什么变化？",
+      "aliases": [
+        "RestClient 现在能解析 multipart 响应了吗？"
+      ],
+      "answer": "7.1 之前 multipart 在客户端只能发不能收：RestTemplate、RestClient 靠表单转换器拼请求，收到 multipart 响应却没有现成解析，测试也难覆盖。7.1 把 FormHttpMessageConverter 收窄为只管 URL 编码表单，新增 MultipartHttpMessageConverter 同时支持读写，RestClient 可把 multipart 响应读成 MultiValueMap，RestTestClient 也能测 multipart 端点，旧的 AllEncompassingFormHttpMessageConverter 被弃用。落地时要把响应体当不可信输入：限制 part 数量与单 part 大小、校验文件名防路径穿越、大文件走流式而非全量进内存，并确认自定义转换器配置没有把新转换器挤掉导致运行时才报错。",
+      "keyPoints": [
+        "新转换器可读可写，表单转换器职责收窄",
+        "RestClient 可解析 multipart 响应，测试更完整",
+        "响应 part 要限数量大小并防文件名穿越",
+        "检查自定义转换器配置是否覆盖默认集"
+      ],
+      "followUps": [
+        "大文件 multipart 响应如何避免全量进内存？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0006",
+      "category": "spring",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Spring Framework",
+        "CVE-2026-59451",
+        "静态资源"
+      ],
+      "question": "CVE-2026-59451 表明内容版本化静态资源可被恶意 URL 拖垮 CPU，排查自己服务是否受影响与止血的顺序是什么？",
+      "aliases": [
+        "VersionResourceResolver 的拒绝服务漏洞如何判断中招？"
+      ],
+      "answer": "该漏洞在 2026 年 12 月披露，影响使用 Spring MVC 或 WebFlux、且给 VersionResourceResolver 配置了内容版本策略的服务，未认证攻击者用构造的 URL 即可让版本提取消耗不成比例的 CPU。排查先确认三件事：是否真的启用了内容版本策略、Framework 版本是否在受影响区间、静态资源是否公网可达。止血首选升级到修复版 7.1.1 或 7.0.12，Boot 用户升到管理对应版本的 4.2.1、4.1.4 或 4.0.11 并用依赖树核对实际解析版本；暂时升不了的，可在网关限制 URL 长度与异常路径模式、给静态资源路径加限流。6.x 及更早无开源修复，要么排期升 7.x，要么走商业支持，不能只靠 WAF 规则长期兜底。",
+      "keyPoints": [
+        "受影响需同时满足 MVC/WebFlux 与内容版本策略",
+        "修复版为 Framework 7.1.1 / 7.0.12",
+        "Boot 升级后要用依赖树核对实际版本",
+        "网关限长限流只是临时止血，老版本无开源修复"
+      ],
+      "followUps": [
+        "如何确认 WAF 规则没有误伤正常静态资源请求？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0007",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "Buildpacks",
+        "CI 缓存"
+      ],
+      "question": "Spring Boot 4.2 支持把 Buildpacks 构建缓存存到容器镜像仓库后，CI 流水线启用前要评估哪些收益与风险？",
+      "aliases": [
+        "registry-backed build cache 解决了什么，又引入什么问题？"
+      ],
+      "answer": "以往 Buildpacks 的 buildCache 只能放在本地 Docker 卷或挂载目录，临时 CI runner 每次都是冷缓存，依赖层反复重建。4.2 允许把构建缓存作为镜像发布到仓库再拉回，多个 runner 可共享热缓存，构建时间更稳定。风险也随之而来：缓存镜像可能包含依赖与中间产物，仓库权限要按制品同级管控，公共或跨团队共享前先确认无敏感内容；缓存被污染会把错误层带进后续构建，应给缓存打明确标签、定期失效，并保留无缓存构建的校验通道；还要注意只有 buildCache 支持镜像形式，buildWorkspace 与 launchCache 仍是本地存储，别误以为整个构建状态都可共享。",
+      "keyPoints": [
+        "构建缓存可存镜像仓库供临时 runner 共享",
+        "缓存镜像按制品权限管控防敏感内容外泄",
+        "防缓存污染需标签失效与无缓存校验",
+        "仅 buildCache 支持，另两类缓存仍本地"
+      ],
+      "followUps": [
+        "缓存镜像被污染时如何快速定位受影响构建？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0008",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "Spring Boot 4.2",
+        "可执行 Jar",
+        "启动性能"
+      ],
+      "question": "Spring Boot 4.2 优化可执行 Jar 启动的原理是什么，为什么它不能替代 AOT 或 CDS？",
+      "aliases": [
+        "嵌套 Jar 查找方式变化如何让 java -jar 启动更快？"
+      ],
+      "answer": "Boot 可执行 Jar 把依赖放在 BOOT-INF/lib 的嵌套 Jar 里，旧版类加载器每次查找类或资源都要为候选嵌套 Jar 打开 URL 连接，依赖越多、查找越频繁，开销越大。4.2 改为直接在嵌套 Jar 内部查找，并优化了压缩条目读取、资源缓存与自动配置排序，启动期分配与耗时都下降，无需改代码。它优化的只是打包形态带来的查找成本，不改变类加载、Bean 初始化与 JIT 预热的本质，所以和 CDS 共享类数据、AOT 缓存或原生镜像是叠加关系而非替代。评估收益要用自己的服务冷启动数据对比，依赖少的服务感知可能很小。",
+      "keyPoints": [
+        "旧版每次查找都要为嵌套 Jar 打开 URL 连接",
+        "4.2 直接在嵌套 Jar 内查找并优化缓存",
+        "只省查找成本，不改变初始化与预热",
+        "与 CDS、AOT 是叠加关系"
+      ],
+      "followUps": [
+        "如何量化可执行 Jar 优化对冷启动的实际收益？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0009",
+      "category": "microservices",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Cloud",
+        "发布列车",
+        "版本对齐"
+      ],
+      "question": "Spring Cloud 2026.0.1 与 2025.1.6 同期发布时，团队应如何判断自己该升哪条列车、升完如何验证没升错？",
+      "aliases": [
+        "Paddington 与 Oakwood 两条 Spring Cloud 列车如何选？"
+      ],
+      "answer": "Spring Cloud 按发布列车与 Boot 大版本绑定：2026.0.x（Paddington）对应 Boot 4.2.x，2025.1.x（Oakwood）对应 Boot 4.0.x，两条线在 2026 年 12 月同期发补丁版并修复同一批 Gateway、Config、Commons 安全问题。选型只看自己 Boot 所在线，不要为了拿修复跨线混搭 BOM，那会引入未经组合测试的模块版本。升级时只改 spring-cloud-dependencies 的 BOM 版本，让它统一管理各模块，再用依赖树核对 Boot 与 Gateway、Config 等关键模块的实际解析版本，并回归网关路由、配置拉取与刷新路径。还要注意 Boot 4.0 开源支持即将结束，留在 Oakwood 线只是争取时间，应同步排 Boot 4.2 迁移。",
+      "keyPoints": [
+        "列车与 Boot 大版本绑定，不能跨线混搭",
+        "只改 BOM 并用依赖树核对实际版本",
+        "回归网关与配置中心关键路径",
+        "旧线补丁是争取时间，需排迁移计划"
+      ],
+      "followUps": [
+        "跨列车升级时模块版本冲突如何提前发现？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0010",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Batch 6.1",
+        "JobParameter",
+        "类型安全"
+      ],
+      "question": "Spring Batch 6.1 的 @JobParameter 与 PageableItemReader 分别消除了哪类字符串式写法，迁移时要注意什么？",
+      "aliases": [
+        "批处理任务参数与分页读取在 6.1 如何做到类型安全？"
+      ],
+      "answer": "旧写法里，step 作用域 Bean 靠 SpEL 表达式字符串取任务参数，参数名写错要到运行时才暴露；RepositoryItemReader 靠方法名字符串反射调用仓库方法，重构改名同样静默失效。6.1 的 @JobParameter 直接标注字段或参数，默认按名称注入，少一层表达式；PageableItemReader 接受把 Pageable 转成 Slice 的函数，查询在编译期就被类型检查。迁移时注意参数仍需在作用域 Bean 中使用、命名要与启动参数一致；分页读取要保证排序稳定且唯一，否则重启续跑会出现漏读重读；另外无名 reader 的重启位置键与旧命名方式不同，跨版本重启未完成的任务前要先验证续跑位置，别默认无缝。",
+      "keyPoints": [
+        "@JobParameter 替代 SpEL 字符串取参",
+        "PageableItemReader 用函数替代反射方法名",
+        "分页排序须稳定唯一以保证续跑正确",
+        "跨版本重启要验证 reader 位置键兼容"
+      ],
+      "followUps": [
+        "任务参数类型转换失败应在哪个阶段暴露？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0011",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "LangGraph4j",
+        "检查点",
+        "Jackson"
+      ],
+      "question": "LangGraph4j 2.0.0-beta3 把状态序列化拆成 jackson2 与 jackson3 两个模块后，已有检查点的 Agent 服务升级要防什么？",
+      "aliases": [
+        "Agent 检查点序列化换 Jackson 大版本有什么兼容风险？"
+      ],
+      "answer": "图式 Agent 把每一步状态序列化成检查点以便暂停、恢复与审计，序列化格式因此是持久化契约而不只是内存细节。beta3 将其拆到 langgraph4j-jackson2 与 langgraph4j-jackson3 模块，Spring AI 集成改用 Jackson 3，与 Boot 4 的 Jackson 3 基线对齐。升级风险在于旧检查点能否被新模块读回：字段命名、类型标记、多态信息与自定义序列化器的行为都可能变化，读不回就意味着挂起中的人工审批任务无法恢复。做法是先用存量检查点样本做跨版本回放测试，保留旧模块的只读兼容期或写迁移脚本，并给检查点带上格式版本号；beta 阶段还要锁定精确版本，不要让传递依赖悄悄漂移。",
+      "keyPoints": [
+        "检查点序列化是持久化契约不是内存细节",
+        "拆模块是为对齐 Jackson 2 与 3 两条基线",
+        "旧检查点跨版本回放测试必不可少",
+        "保留只读兼容期并给格式加版本号"
+      ],
+      "followUps": [
+        "检查点格式升级时挂起任务如何平滑迁移？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0012",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Koog",
+        "Spring AI Agent",
+        "框架迁移"
+      ],
+      "question": "JetBrains 宣布 Koog 不再增加新功能、由 Spring AI Agent 接棒后，存量 Koog 项目应如何排迁移节奏？",
+      "aliases": [
+        "Agent 框架被冻结时要不要立刻迁移？"
+      ],
+      "answer": "官方口径是 Koog v1 继续以 Apache 2.0 在 Maven Central 提供，稳定模块至少一年无破坏性变更的承诺不变，但不再有新功能；Spring AI Agent 是新库而非改名，稳定版计划在 2027 年 5 月随 Spring AI 3.0 发布，迁移工具预计 2027 年一季度提供。因此 Spring 上的存量项目不必立刻动手，应先盘点用到的图编排、检查点、工具与 MCP 能力，等稳定版与迁移工具到位再分模块替换，期间把 Agent 层与业务代码用自有接口隔离，降低二次迁移成本。Ktor 或多平台项目没有直接继任者，要更早评估 LangChain4j、LangGraph4j 等替代。新项目则应直接选仍在演进的框架，避免在冻结线上新增投入。",
+      "keyPoints": [
+        "Koog 冻结新功能但兼容承诺仍有效",
+        "继任者是新库，稳定版与迁移工具都有时间表",
+        "Spring 项目等稳定版，隔离 Agent 层降成本",
+        "Ktor 与多平台无继任者需更早评估替代"
+      ],
+      "followUps": [
+        "如何判断冻结框架的存量项目还能安全运行多久？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0013",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "提示词缓存",
+        "成本优化",
+        "上下文"
+      ],
+      "question": "为 LLM 应用设计提示词前缀缓存时，为什么提示词结构要专门为缓存命中而排布？",
+      "aliases": [
+        "Prompt caching 的命中条件对系统提示词写法有什么要求？"
+      ],
+      "answer": "前缀缓存复用的是请求开头一段完全相同的已计算上下文，命中与否取决于前缀是否逐字一致，因此稳定内容应前置：系统提示、工具定义、少样本示例放前面，用户输入、时间戳、随机 ID、检索结果等易变内容放后面，任何前置的易变字段都会让其后全部缓存失效。工程上要把提示词模板版本化，改模板即预期缓存冷启动；按租户与权限隔离缓存键，避免跨租户复用带敏感信息的上下文；同时计量命中率与节省的输入 Token，命中率低时先查模板抖动而不是盲目加缓存。还要注意缓存有最小长度与有效期等供应商差异，抽象层应屏蔽细节但保留可观测指标。",
+      "keyPoints": [
+        "前缀逐字一致才命中，稳定内容必须前置",
+        "易变字段前置会让后续缓存全部失效",
+        "模板版本化并按租户隔离缓存键",
+        "用命中率与节省 Token 验证收益"
+      ],
+      "followUps": [
+        "多供应商前缀缓存规则不一致时抽象层如何处理？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-22-0014",
+      "category": "ai-application",
+      "type": "system_design",
+      "difficulty": "hard",
+      "tags": [
+        "Text-to-SQL",
+        "数据安全",
+        "工具调用"
+      ],
+      "question": "把自然语言转 SQL 做成可上线功能时，如何防止模型生成的 SQL 越权或拖垮数据库？",
+      "aliases": [
+        "Text-to-SQL 上线前要加哪些安全与性能护栏？"
+      ],
+      "answer": "核心原则是模型只负责生成候选 SQL，执行权始终在服务端。第一层是权限：用只读账号连接，表与列按用户权限做白名单，行级过滤条件由服务端强制拼接，不能指望模型自觉带上租户条件。第二层是校验：解析 SQL 语法树，只允许单条 SELECT，拒绝多语句、注释绕过与危险函数，并限制可访问的表集合。第三层是性能：强制 LIMIT、语句超时与并发上限，先 EXPLAIN 估算扫描量，超阈值拒绝或转异步。第四层是可观测与纠错：记录问题、生成 SQL、执行结果与用户反馈，低置信或空结果时向用户澄清而不是硬答；敏感字段在结果回显前还要脱敏。只靠提示词里写不要查敏感表，等于没有护栏。",
+      "keyPoints": [
+        "只读账号加表列白名单，行级过滤服务端强制",
+        "语法树校验只允许单条 SELECT",
+        "LIMIT、超时与执行计划估算防慢查询",
+        "全链路记录与结果脱敏，提示词不算护栏"
+      ],
+      "followUps": [
+        "生成 SQL 结果为空时如何区分无数据与生成错误？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    }
+  ]
+}
