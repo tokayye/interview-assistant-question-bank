@@ -3,7 +3,7 @@
   "bankId": "spring-zh-cn",
   "title": "Spring 与 Spring Boot",
   "language": "zh-CN",
-  "version": 8,
+  "version": 9,
   "questions": [
     {
       "aliases": [
@@ -1606,6 +1606,168 @@
         "容器镜像"
       ],
       "type": "scenario"
+    },
+    {
+      "id": "spring-zh-cn-0056",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Framework 7.1",
+        "JdbcClient",
+        "批量更新"
+      ],
+      "question": "Spring Framework 7.1 给 JdbcClient 增加流式批量更新 API 后，DAO 层从 JdbcTemplate.batchUpdate 迁移时要注意什么？",
+      "aliases": [
+        "JdbcClient 的 batch() 与 JdbcTemplate 批量更新有何区别？"
+      ],
+      "answer": "7.1 前 JdbcClient 擅长单条命名参数查询与更新，批量场景仍要退回 JdbcTemplate.batchUpdate；新增的 batch() 让同一条 SQL 的多组参数以 entry 逐条累积后一次执行，命名参数与记录组件绑定可以延续单条写法的风格，DAO 不必再混用两套 API。迁移时注意三点：同一批内不要混用命名与位置参数；批量只是把多次执行交给 JDBC 驱动合并，不自带事务语义，要原子性仍需外层 @Transactional；返回的更新计数在不同驱动下可能为 SUCCESS_NO_INFO，不能把计数当作逐行成功证明，关键写入应靠约束与回查兜底。批大小也要设上限，避免一次拼出超大批次压垮数据库。",
+      "keyPoints": [
+        "batch() 以 entry 累积同 SQL 的多组参数",
+        "命名与位置参数不要在同一批混用",
+        "批量不等于事务，原子性靠外层事务",
+        "更新计数不可靠，批大小需设上限"
+      ],
+      "followUps": [
+        "大批量写入时批大小与事务边界如何取舍？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0057",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Framework 7.1",
+        "Multipart",
+        "RestClient"
+      ],
+      "question": "Spring Framework 7.1 新增可读可写的 MultipartHttpMessageConverter 后，客户端与测试代码有什么变化？",
+      "aliases": [
+        "RestClient 现在能解析 multipart 响应了吗？"
+      ],
+      "answer": "7.1 之前 multipart 在客户端只能发不能收：RestTemplate、RestClient 靠表单转换器拼请求，收到 multipart 响应却没有现成解析，测试也难覆盖。7.1 把 FormHttpMessageConverter 收窄为只管 URL 编码表单，新增 MultipartHttpMessageConverter 同时支持读写，RestClient 可把 multipart 响应读成 MultiValueMap，RestTestClient 也能测 multipart 端点，旧的 AllEncompassingFormHttpMessageConverter 被弃用。落地时要把响应体当不可信输入：限制 part 数量与单 part 大小、校验文件名防路径穿越、大文件走流式而非全量进内存，并确认自定义转换器配置没有把新转换器挤掉导致运行时才报错。",
+      "keyPoints": [
+        "新转换器可读可写，表单转换器职责收窄",
+        "RestClient 可解析 multipart 响应，测试更完整",
+        "响应 part 要限数量大小并防文件名穿越",
+        "检查自定义转换器配置是否覆盖默认集"
+      ],
+      "followUps": [
+        "大文件 multipart 响应如何避免全量进内存？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0058",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Spring Framework",
+        "CVE-2026-59451",
+        "静态资源"
+      ],
+      "question": "CVE-2026-59451 表明内容版本化静态资源可被恶意 URL 拖垮 CPU，排查自己服务是否受影响与止血的顺序是什么？",
+      "aliases": [
+        "VersionResourceResolver 的拒绝服务漏洞如何判断中招？"
+      ],
+      "answer": "该漏洞在 2026 年 12 月披露，影响使用 Spring MVC 或 WebFlux、且给 VersionResourceResolver 配置了内容版本策略的服务，未认证攻击者用构造的 URL 即可让版本提取消耗不成比例的 CPU。排查先确认三件事：是否真的启用了内容版本策略、Framework 版本是否在受影响区间、静态资源是否公网可达。止血首选升级到修复版 7.1.1 或 7.0.12，Boot 用户升到管理对应版本的 4.2.1、4.1.4 或 4.0.11 并用依赖树核对实际解析版本；暂时升不了的，可在网关限制 URL 长度与异常路径模式、给静态资源路径加限流。6.x 及更早无开源修复，要么排期升 7.x，要么走商业支持，不能只靠 WAF 规则长期兜底。",
+      "keyPoints": [
+        "受影响需同时满足 MVC/WebFlux 与内容版本策略",
+        "修复版为 Framework 7.1.1 / 7.0.12",
+        "Boot 升级后要用依赖树核对实际版本",
+        "网关限长限流只是临时止血，老版本无开源修复"
+      ],
+      "followUps": [
+        "如何确认 WAF 规则没有误伤正常静态资源请求？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0059",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2",
+        "Buildpacks",
+        "CI 缓存"
+      ],
+      "question": "Spring Boot 4.2 支持把 Buildpacks 构建缓存存到容器镜像仓库后，CI 流水线启用前要评估哪些收益与风险？",
+      "aliases": [
+        "registry-backed build cache 解决了什么，又引入什么问题？"
+      ],
+      "answer": "以往 Buildpacks 的 buildCache 只能放在本地 Docker 卷或挂载目录，临时 CI runner 每次都是冷缓存，依赖层反复重建。4.2 允许把构建缓存作为镜像发布到仓库再拉回，多个 runner 可共享热缓存，构建时间更稳定。风险也随之而来：缓存镜像可能包含依赖与中间产物，仓库权限要按制品同级管控，公共或跨团队共享前先确认无敏感内容；缓存被污染会把错误层带进后续构建，应给缓存打明确标签、定期失效，并保留无缓存构建的校验通道；还要注意只有 buildCache 支持镜像形式，buildWorkspace 与 launchCache 仍是本地存储，别误以为整个构建状态都可共享。",
+      "keyPoints": [
+        "构建缓存可存镜像仓库供临时 runner 共享",
+        "缓存镜像按制品权限管控防敏感内容外泄",
+        "防缓存污染需标签失效与无缓存校验",
+        "仅 buildCache 支持，另两类缓存仍本地"
+      ],
+      "followUps": [
+        "缓存镜像被污染时如何快速定位受影响构建？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0060",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "Spring Boot 4.2",
+        "可执行 Jar",
+        "启动性能"
+      ],
+      "question": "Spring Boot 4.2 优化可执行 Jar 启动的原理是什么，为什么它不能替代 AOT 或 CDS？",
+      "aliases": [
+        "嵌套 Jar 查找方式变化如何让 java -jar 启动更快？"
+      ],
+      "answer": "Boot 可执行 Jar 把依赖放在 BOOT-INF/lib 的嵌套 Jar 里，旧版类加载器每次查找类或资源都要为候选嵌套 Jar 打开 URL 连接，依赖越多、查找越频繁，开销越大。4.2 改为直接在嵌套 Jar 内部查找，并优化了压缩条目读取、资源缓存与自动配置排序，启动期分配与耗时都下降，无需改代码。它优化的只是打包形态带来的查找成本，不改变类加载、Bean 初始化与 JIT 预热的本质，所以和 CDS 共享类数据、AOT 缓存或原生镜像是叠加关系而非替代。评估收益要用自己的服务冷启动数据对比，依赖少的服务感知可能很小。",
+      "keyPoints": [
+        "旧版每次查找都要为嵌套 Jar 打开 URL 连接",
+        "4.2 直接在嵌套 Jar 内查找并优化缓存",
+        "只省查找成本，不改变初始化与预热",
+        "与 CDS、AOT 是叠加关系"
+      ],
+      "followUps": [
+        "如何量化可执行 Jar 优化对冷启动的实际收益？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0061",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Batch 6.1",
+        "JobParameter",
+        "类型安全"
+      ],
+      "question": "Spring Batch 6.1 的 @JobParameter 与 PageableItemReader 分别消除了哪类字符串式写法，迁移时要注意什么？",
+      "aliases": [
+        "批处理任务参数与分页读取在 6.1 如何做到类型安全？"
+      ],
+      "answer": "旧写法里，step 作用域 Bean 靠 SpEL 表达式字符串取任务参数，参数名写错要到运行时才暴露；RepositoryItemReader 靠方法名字符串反射调用仓库方法，重构改名同样静默失效。6.1 的 @JobParameter 直接标注字段或参数，默认按名称注入，少一层表达式；PageableItemReader 接受把 Pageable 转成 Slice 的函数，查询在编译期就被类型检查。迁移时注意参数仍需在作用域 Bean 中使用、命名要与启动参数一致；分页读取要保证排序稳定且唯一，否则重启续跑会出现漏读重读；另外无名 reader 的重启位置键与旧命名方式不同，跨版本重启未完成的任务前要先验证续跑位置，别默认无缝。",
+      "keyPoints": [
+        "@JobParameter 替代 SpEL 字符串取参",
+        "PageableItemReader 用函数替代反射方法名",
+        "分页排序须稳定唯一以保证续跑正确",
+        "跨版本重启要验证 reader 位置键兼容"
+      ],
+      "followUps": [
+        "任务参数类型转换失败应在哪个阶段暴露？"
+      ],
+      "source": {
+        "kind": "original"
+      }
     }
   ]
 }

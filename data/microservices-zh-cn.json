@@ -3,7 +3,7 @@
   "bankId": "microservices-zh-cn",
   "title": "Spring Cloud 微服务",
   "language": "zh-CN",
-  "version": 4,
+  "version": 5,
   "questions": [
     {
       "id": "microservices-zh-cn-0001",
@@ -905,6 +905,33 @@
       "followUps": [
         "无法按时升级的服务如何做风险缓释？",
         "如何评估一次大版本升级的回归范围？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "microservices-zh-cn-0031",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Cloud",
+        "发布列车",
+        "版本对齐"
+      ],
+      "question": "Spring Cloud 2026.0.1 与 2025.1.6 同期发布时，团队应如何判断自己该升哪条列车、升完如何验证没升错？",
+      "aliases": [
+        "Paddington 与 Oakwood 两条 Spring Cloud 列车如何选？"
+      ],
+      "answer": "Spring Cloud 按发布列车与 Boot 大版本绑定：2026.0.x（Paddington）对应 Boot 4.2.x，2025.1.x（Oakwood）对应 Boot 4.0.x，两条线在 2026 年 12 月同期发补丁版并修复同一批 Gateway、Config、Commons 安全问题。选型只看自己 Boot 所在线，不要为了拿修复跨线混搭 BOM，那会引入未经组合测试的模块版本。升级时只改 spring-cloud-dependencies 的 BOM 版本，让它统一管理各模块，再用依赖树核对 Boot 与 Gateway、Config 等关键模块的实际解析版本，并回归网关路由、配置拉取与刷新路径。还要注意 Boot 4.0 开源支持即将结束，留在 Oakwood 线只是争取时间，应同步排 Boot 4.2 迁移。",
+      "keyPoints": [
+        "列车与 Boot 大版本绑定，不能跨线混搭",
+        "只改 BOM 并用依赖树核对实际版本",
+        "回归网关与配置中心关键路径",
+        "旧线补丁是争取时间，需排迁移计划"
+      ],
+      "followUps": [
+        "跨列车升级时模块版本冲突如何提前发现？"
       ],
       "source": {
         "kind": "original"

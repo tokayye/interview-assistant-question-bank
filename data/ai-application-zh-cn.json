@@ -3,7 +3,7 @@
   "bankId": "ai-application-zh-cn",
   "title": "AI 应用开发",
   "language": "zh-CN",
-  "version": 9,
+  "version": 10,
   "questions": [
     {
       "id": "ai-application-zh-cn-0001",
@@ -3335,6 +3335,114 @@
       ],
       "followUps": [
         "STDIO 子进程的日志与协议流混在一起时如何排查？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0113",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "LangGraph4j",
+        "检查点",
+        "Jackson"
+      ],
+      "question": "LangGraph4j 2.0.0-beta3 把状态序列化拆成 jackson2 与 jackson3 两个模块后，已有检查点的 Agent 服务升级要防什么？",
+      "aliases": [
+        "Agent 检查点序列化换 Jackson 大版本有什么兼容风险？"
+      ],
+      "answer": "图式 Agent 把每一步状态序列化成检查点以便暂停、恢复与审计，序列化格式因此是持久化契约而不只是内存细节。beta3 将其拆到 langgraph4j-jackson2 与 langgraph4j-jackson3 模块，Spring AI 集成改用 Jackson 3，与 Boot 4 的 Jackson 3 基线对齐。升级风险在于旧检查点能否被新模块读回：字段命名、类型标记、多态信息与自定义序列化器的行为都可能变化，读不回就意味着挂起中的人工审批任务无法恢复。做法是先用存量检查点样本做跨版本回放测试，保留旧模块的只读兼容期或写迁移脚本，并给检查点带上格式版本号；beta 阶段还要锁定精确版本，不要让传递依赖悄悄漂移。",
+      "keyPoints": [
+        "检查点序列化是持久化契约不是内存细节",
+        "拆模块是为对齐 Jackson 2 与 3 两条基线",
+        "旧检查点跨版本回放测试必不可少",
+        "保留只读兼容期并给格式加版本号"
+      ],
+      "followUps": [
+        "检查点格式升级时挂起任务如何平滑迁移？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0114",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Koog",
+        "Spring AI Agent",
+        "框架迁移"
+      ],
+      "question": "JetBrains 宣布 Koog 不再增加新功能、由 Spring AI Agent 接棒后，存量 Koog 项目应如何排迁移节奏？",
+      "aliases": [
+        "Agent 框架被冻结时要不要立刻迁移？"
+      ],
+      "answer": "官方口径是 Koog v1 继续以 Apache 2.0 在 Maven Central 提供，稳定模块至少一年无破坏性变更的承诺不变，但不再有新功能；Spring AI Agent 是新库而非改名，稳定版计划在 2027 年 5 月随 Spring AI 3.0 发布，迁移工具预计 2027 年一季度提供。因此 Spring 上的存量项目不必立刻动手，应先盘点用到的图编排、检查点、工具与 MCP 能力，等稳定版与迁移工具到位再分模块替换，期间把 Agent 层与业务代码用自有接口隔离，降低二次迁移成本。Ktor 或多平台项目没有直接继任者，要更早评估 LangChain4j、LangGraph4j 等替代。新项目则应直接选仍在演进的框架，避免在冻结线上新增投入。",
+      "keyPoints": [
+        "Koog 冻结新功能但兼容承诺仍有效",
+        "继任者是新库，稳定版与迁移工具都有时间表",
+        "Spring 项目等稳定版，隔离 Agent 层降成本",
+        "Ktor 与多平台无继任者需更早评估替代"
+      ],
+      "followUps": [
+        "如何判断冻结框架的存量项目还能安全运行多久？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0115",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "提示词缓存",
+        "成本优化",
+        "上下文"
+      ],
+      "question": "为 LLM 应用设计提示词前缀缓存时，为什么提示词结构要专门为缓存命中而排布？",
+      "aliases": [
+        "Prompt caching 的命中条件对系统提示词写法有什么要求？"
+      ],
+      "answer": "前缀缓存复用的是请求开头一段完全相同的已计算上下文，命中与否取决于前缀是否逐字一致，因此稳定内容应前置：系统提示、工具定义、少样本示例放前面，用户输入、时间戳、随机 ID、检索结果等易变内容放后面，任何前置的易变字段都会让其后全部缓存失效。工程上要把提示词模板版本化，改模板即预期缓存冷启动；按租户与权限隔离缓存键，避免跨租户复用带敏感信息的上下文；同时计量命中率与节省的输入 Token，命中率低时先查模板抖动而不是盲目加缓存。还要注意缓存有最小长度与有效期等供应商差异，抽象层应屏蔽细节但保留可观测指标。",
+      "keyPoints": [
+        "前缀逐字一致才命中，稳定内容必须前置",
+        "易变字段前置会让后续缓存全部失效",
+        "模板版本化并按租户隔离缓存键",
+        "用命中率与节省 Token 验证收益"
+      ],
+      "followUps": [
+        "多供应商前缀缓存规则不一致时抽象层如何处理？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0116",
+      "type": "system_design",
+      "difficulty": "hard",
+      "tags": [
+        "Text-to-SQL",
+        "数据安全",
+        "工具调用"
+      ],
+      "question": "把自然语言转 SQL 做成可上线功能时，如何防止模型生成的 SQL 越权或拖垮数据库？",
+      "aliases": [
+        "Text-to-SQL 上线前要加哪些安全与性能护栏？"
+      ],
+      "answer": "核心原则是模型只负责生成候选 SQL，执行权始终在服务端。第一层是权限：用只读账号连接，表与列按用户权限做白名单，行级过滤条件由服务端强制拼接，不能指望模型自觉带上租户条件。第二层是校验：解析 SQL 语法树，只允许单条 SELECT，拒绝多语句、注释绕过与危险函数，并限制可访问的表集合。第三层是性能：强制 LIMIT、语句超时与并发上限，先 EXPLAIN 估算扫描量，超阈值拒绝或转异步。第四层是可观测与纠错：记录问题、生成 SQL、执行结果与用户反馈，低置信或空结果时向用户澄清而不是硬答；敏感字段在结果回显前还要脱敏。只靠提示词里写不要查敏感表，等于没有护栏。",
+      "keyPoints": [
+        "只读账号加表列白名单，行级过滤服务端强制",
+        "语法树校验只允许单条 SELECT",
+        "LIMIT、超时与执行计划估算防慢查询",
+        "全链路记录与结果脱敏，提示词不算护栏"
+      ],
+      "followUps": [
+        "生成 SQL 结果为空时如何区分无数据与生成错误？"
       ],
       "source": {
         "kind": "original"
