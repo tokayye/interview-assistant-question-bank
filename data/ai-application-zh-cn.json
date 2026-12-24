@@ -3,7 +3,7 @@
   "bankId": "ai-application-zh-cn",
   "title": "AI 应用开发",
   "language": "zh-CN",
-  "version": 10,
+  "version": 11,
   "questions": [
     {
       "id": "ai-application-zh-cn-0001",
@@ -3443,6 +3443,146 @@
       ],
       "followUps": [
         "生成 SQL 结果为空时如何区分无数据与生成错误？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0117",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Koog 1.5",
+        "A2A",
+        "Agent 互操作"
+      ],
+      "question": "Koog 1.5.0 为 A2A 协议 1.0.1 重写 SDK、把旧 0.3 版拆成独立构件，存量 A2A 服务迁移时要先理清什么？",
+      "aliases": [
+        "A2A 0.3 与 1.0.1 并存时如何排迁移？"
+      ],
+      "answer": "A2A 是 Agent 与 Agent 之间的协议，管任务生命周期、流式订阅与推送通知，不同于 MCP 管工具接入。Koog 1.5.0 的新 SDK 面向 A2A 1.0.1，补了任务列表与订阅、推送通知配置和授权钩子，旧 0.3 SDK 冻结并移到独立构件，不再加新功能。迁移先盘点对端 Agent 各自支持的协议版本，因为跨团队互操作时版本由对端决定，不能单方面升级；再把授权从自研拦截迁到官方钩子，明确谁能订阅任务、谁能收到推送；最后双跑一段时间，用任务状态与事件序列对账，确认订阅断线重连不丢终态事件后，再下线 0.3 构件，避免依赖冲突与行为漂移。",
+      "keyPoints": [
+        "A2A 管 Agent 间任务",
+        "0.3 冻结拆构件",
+        "版本由对端决定",
+        "授权钩子与订阅对账"
+      ],
+      "followUps": [
+        "MCP 与 A2A 的边界怎么向面试官讲清？",
+        "推送通知的回调地址要防什么滥用？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0118",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Embabel 1.5.6",
+        "工具重试",
+        "幂等"
+      ],
+      "question": "Embabel 1.5.6 让 LLM 调用重试时复用已得到的工具结果，这解决了什么问题，又对工具设计提出了什么要求？",
+      "aliases": [
+        "Agent 重试为什么不能把工具再执行一遍？"
+      ],
+      "answer": "一轮 Agent 执行里模型调用失败重试，若把已完成的工具调用也重跑，写类工具会重复扣款、重复发单，读类工具则浪费配额且结果可能漂移。复用已得工具结果相当于把工具执行与模型生成解耦：工具结果先落盘成事实，重试只重做生成。但前提是工具结果必须可序列化、可判定新鲜度，且要区分可复用的成功结果与不应复用的失败或部分结果；带时效的数据如库存、价格复用前要设过期。工具本身仍应做幂等键防重，因为复用只覆盖框架内重试，进程崩溃恢复、人工重跑等路径仍可能再次触发，框架机制不能替代业务幂等。",
+      "keyPoints": [
+        "重试只重做生成",
+        "工具结果落盘为事实",
+        "时效数据设过期",
+        "不能替代业务幂等键"
+      ],
+      "followUps": [
+        "工具结果复用与结果缓存有什么区别？",
+        "崩溃恢复时如何判断工具到底执行过没有？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0119",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Google ADK Java 2.0",
+        "图工作流",
+        "Agent 编排"
+      ],
+      "question": "Google ADK for Java 2.0 引入图工作流后，什么场景该用图编排而不是让单个 Agent 自由循环调用工具？",
+      "aliases": [
+        "图工作流与 ReAct 自由循环如何选型？"
+      ],
+      "answer": "自由循环把下一步交给模型决定，灵活但路径不可预测、成本与终止条件难控。图工作流把 LLM 节点、普通 Java 函数与工具节点用类型化边连成流程图，路由、并行分支、循环、声明式重试与人工暂停恢复都成为显式结构，适合步骤相对固定、需要审计每一步、失败要定点重试的业务流程，如审批、工单处理。代价是前期建模成本高，需求多变时图会频繁改版，探索型任务反而被束缚。选型原则是确定性要求越高、合规审计越严越用图；开放问答与探索检索用自由循环；常见折中是外层图管流程骨架，单个节点内允许模型自由调用工具。",
+      "keyPoints": [
+        "图把控制流显式化",
+        "路由重试人工暂停内置",
+        "适合固定可审计流程",
+        "图骨架加节点内自由"
+      ],
+      "followUps": [
+        "图里循环节点如何防无限执行？",
+        "ClassifierNode 路由错了怎么兜底？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0120",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Google ADK Java 2.0",
+        "文件 URI",
+        "提示注入"
+      ],
+      "question": "ADK for Java 2.0 默认不再把调用方给的文件 URI 直接送给模型，为什么这是安全默认值，放宽时要加什么策略？",
+      "aliases": [
+        "远程 Agent 传来的文件 URI 为什么不可信？"
+      ],
+      "answer": "文件 URI 可能指向内网地址、云元数据或本地文件，框架若自动抓取并喂给模型，等于替攻击者发起了 SSRF，还可能把抓回的内容当可信上下文，形成间接提示注入。2.0 把调用方、实时内容与远程 A2A Agent 给的 URI 默认降级为文本占位，只允许会话自身工件等受控来源，并提供策略让应用决定哪些 URI 能进模型。放宽时应做域名与协议白名单、禁止私网与重定向到私网、限制大小与类型，并把抓回内容标记为不可信数据而非指令；同时记录来源以便审计。原则是模型能看到什么由服务端策略决定，不由请求方决定。",
+      "keyPoints": [
+        "自动抓取等于 SSRF",
+        "抓回内容是注入面",
+        "默认只放行会话工件",
+        "白名单加私网拦截"
+      ],
+      "followUps": [
+        "会话自身工件为什么相对可信？",
+        "文件内容进模型前还要做哪些清洗？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0121",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "LangChain4j",
+        "Spring Boot 4",
+        "Starter"
+      ],
+      "question": "LangChain4j 的 Spring Boot Starter 分成 Boot 4 与 Boot 3 两个后缀变体，选错或混用会有什么后果，升级时如何核对？",
+      "aliases": [
+        "-spring-boot4-starter 与 -spring-boot-starter 怎么选？"
+      ],
+      "answer": "两个变体对应不同 Spring Boot 大版本的自动配置与依赖基线，Boot 4 用 -spring-boot4-starter，Boot 3.5 及以上用 -spring-boot-starter，核心库版本相同但集成层不同。选错轻则自动配置不生效、AI Service 的 @AiService Bean 注册不上，重则因 Boot 内部 API 变化启动失败或行为悄悄漂移。核对方法是先确认项目 Boot 大版本，再统一所有 LangChain4j starter 的后缀与版本，注意不少集成模块版本带 -beta 后缀，要与核心版本成套管理，不要只升其中一个。升级 Boot 大版本时把 starter 后缀切换列入清单，并用一个最小 AI Service 调用做冒烟验证。",
+      "keyPoints": [
+        "后缀对应 Boot 大版本",
+        "选错自动配置失效",
+        "beta 模块成套管理",
+        "升级清单含后缀切换"
+      ],
+      "followUps": [
+        "为什么集成模块长期带 beta 后缀？",
+        "如何快速确认自动配置是否生效？"
       ],
       "source": {
         "kind": "original"

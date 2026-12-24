@@ -3,7 +3,7 @@
   "bankId": "concurrency-zh-cn",
   "title": "Java 并发编程",
   "language": "zh-CN",
-  "version": 5,
+  "version": 6,
   "questions": [
     {
       "id": "concurrency-zh-cn-0001",
@@ -1532,6 +1532,34 @@
       ],
       "followUps": [
         "结构化并发与虚拟线程配合时如何限制下游并发？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "concurrency-zh-cn-0051",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "stream-source",
+        "虚拟线程",
+        "背压"
+      ],
+      "question": "Spring 团队的 stream-source 0.8.0 用阻塞拉取循环替代 Flux 消费 LLM token 流，背压与取消分别靠什么实现，代价是什么？",
+      "aliases": [
+        "虚拟线程下为什么还需要新的流式原语？"
+      ],
+      "answer": "stream-source 的核心契约 Source 让消费者在普通循环里阻塞等待下一项，生产与消费不在同一线程时用 Exchange 的有界队列衔接，队列满时生产者阻塞，这就是背压，不需要响应式的需求信号协议。取消靠关闭 Source 并中断等待线程，try-with-resources 保证资源释放。收益是代码回到命令式、栈轨迹可读，且与虚拟线程的廉价阻塞契合；代价是每条流占一个虚拟线程加一个队列，海量并发流时堆内存随流数线性增长，吞吐不如事件循环精细。0.8.0 仍是实验版、API 可能变，生产引入应隔离在适配层，并保留与 Reactive Streams 的桥接以便回退。",
+      "keyPoints": [
+        "Source 拉取循环",
+        "Exchange 有界队列背压",
+        "中断式取消",
+        "内存随流数增长"
+      ],
+      "followUps": [
+        "队列容量默认多大，调大调小各有什么后果？",
+        "已经在用 WebFlux 的服务值得迁移吗？"
       ],
       "source": {
         "kind": "original"

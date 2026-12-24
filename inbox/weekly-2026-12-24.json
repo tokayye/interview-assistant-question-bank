@@ -1,0 +1,415 @@
+{
+  "schemaVersion": 1,
+  "bankId": "weekly-2026-12-24",
+  "version": 1,
+  "title": "每周新题 2026-12-24",
+  "language": "zh-CN",
+  "questions": [
+    {
+      "id": "weekly-2026-12-24-0001",
+      "category": "concurrency",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "stream-source",
+        "虚拟线程",
+        "背压"
+      ],
+      "question": "Spring 团队的 stream-source 0.8.0 用阻塞拉取循环替代 Flux 消费 LLM token 流，背压与取消分别靠什么实现，代价是什么？",
+      "aliases": [
+        "虚拟线程下为什么还需要新的流式原语？"
+      ],
+      "answer": "stream-source 的核心契约 Source 让消费者在普通循环里阻塞等待下一项，生产与消费不在同一线程时用 Exchange 的有界队列衔接，队列满时生产者阻塞，这就是背压，不需要响应式的需求信号协议。取消靠关闭 Source 并中断等待线程，try-with-resources 保证资源释放。收益是代码回到命令式、栈轨迹可读，且与虚拟线程的廉价阻塞契合；代价是每条流占一个虚拟线程加一个队列，海量并发流时堆内存随流数线性增长，吞吐不如事件循环精细。0.8.0 仍是实验版、API 可能变，生产引入应隔离在适配层，并保留与 Reactive Streams 的桥接以便回退。",
+      "keyPoints": [
+        "Source 拉取循环",
+        "Exchange 有界队列背压",
+        "中断式取消",
+        "内存随流数增长"
+      ],
+      "followUps": [
+        "队列容量默认多大，调大调小各有什么后果？",
+        "已经在用 WebFlux 的服务值得迁移吗？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0002",
+      "category": "computer-network",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Micronaut 5.3",
+        "PROXY protocol",
+        "负载均衡"
+      ],
+      "question": "Micronaut 5.3 支持 PROXY protocol 后，为什么只能在可信负载均衡器独占的监听器上开启？",
+      "aliases": [
+        "PROXY protocol 头里的客户端 IP 能直接信任吗？"
+      ],
+      "answer": "四层负载均衡不加 Forwarded 头，服务端只看到均衡器地址，PROXY protocol 在连接开头塞入真实客户端地址，Micronaut 5.3 可按监听器开启解析。但这个头没有任何认证，谁能直连监听器谁就能伪造任意源 IP，进而绕过 IP 白名单、污染审计与限流。所以开启前提是网络层保证只有可信均衡器能到达该监听器，直连流量必须被防火墙或安全组挡住；还要确认均衡器确实发送该头，否则普通请求会被误解析。另外它是 TCP 机制，不适用于 HTTP/3 的 QUIC 监听器，混开会启动失败，规划端口时要分开。",
+      "keyPoints": [
+        "头无认证可伪造",
+        "监听器须独占可信",
+        "不适用于 QUIC",
+        "源 IP 影响白名单与审计"
+      ],
+      "followUps": [
+        "和 X-Forwarded-For 的信任模型有什么区别？",
+        "如何验证均衡器真的在发 PROXY 头？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0003",
+      "category": "computer-network",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Micronaut 5.3",
+        "HTTP/3",
+        "Alt-Svc"
+      ],
+      "question": "Micronaut 5.3 把 HTTP/3 放在与 HTTPS 相同的端口号上，客户端靠什么发现它，部署时容易漏掉什么？",
+      "aliases": [
+        "同端口号的 HTTP/3 为什么还需要 Alt-Svc？"
+      ],
+      "answer": "HTTP/3 跑在 UDP/QUIC 上，与 TCP 的 HTTPS 只是端口号相同、传输层不同，所以服务端在 HTTP/1.1 与 HTTP/2 响应里带 Alt-Svc 头宣告 h3 替代服务，客户端首次仍走 TCP，收到宣告后才尝试 UDP，Micronaut 客户端可开启跟随 Alt-Svc 自动切换。部署易漏三点：一是云安全组与防火墙常只放行 TCP，UDP 同端口没开则永远回退且无报错；二是要求 TLS 1.3 与额外 HTTP/3 依赖；三是经代理的请求无法走 HTTP/3。收益是弱网下连接迁移与队头阻塞改善，代价是 UDP 治理与观测要补齐，应先小流量验证回退率再全量。",
+      "keyPoints": [
+        "UDP 与 TCP 同号不同层",
+        "Alt-Svc 宣告发现",
+        "防火墙漏放 UDP",
+        "代理请求不能走 h3"
+      ],
+      "followUps": [
+        "怎么监控客户端实际走 h3 的比例？",
+        "Alt-Svc 被中间层剥掉会怎样？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0004",
+      "category": "microservices",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Micronaut 5.3",
+        "安全默认值",
+        "Host 头"
+      ],
+      "question": "升级 Micronaut 5.3 后网关后的服务出现 Host 解析异常、本地开发返回 421，可能是什么默认值变了？",
+      "aliases": [
+        "Micronaut 5.3 三个安全默认值分别防什么攻击？"
+      ],
+      "answer": "5.3 同时收紧三个默认值：默认不再读 Forwarded 与 X-Forwarded-* 头决定 Host，防 Host 头投毒；绑定回环地址的监听器只接受本地主机名，其他 Host 返回 421，防 DNS rebinding 打本地开发服务；管理端点与回环服务的跨源请求做源校验，防跨站表单打管理面。网关后服务若靠转发头生成绝对链接或做虚拟主机路由，升级后会拿到内部 Host，应在确认网关会覆盖而非透传这些头后显式开启信任；本地用自定义域名访问开发服务则会撞 421，要么改用 localhost，要么关掉回环 Host 检查。排查顺序是先分清请求走的是哪个监听器，再逐项核对三处配置，不要一股脑全关。",
+      "keyPoints": [
+        "转发头默认不信任",
+        "回环 Host 白名单 421",
+        "跨源校验防 CSRF 式打管理面",
+        "开启信任前确认网关覆盖头"
+      ],
+      "followUps": [
+        "为什么不能直接把三个检查全关掉？",
+        "容器里绑 0.0.0.0 时哪些检查不生效？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0005",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Koog 1.5",
+        "A2A",
+        "Agent 互操作"
+      ],
+      "question": "Koog 1.5.0 为 A2A 协议 1.0.1 重写 SDK、把旧 0.3 版拆成独立构件，存量 A2A 服务迁移时要先理清什么？",
+      "aliases": [
+        "A2A 0.3 与 1.0.1 并存时如何排迁移？"
+      ],
+      "answer": "A2A 是 Agent 与 Agent 之间的协议，管任务生命周期、流式订阅与推送通知，不同于 MCP 管工具接入。Koog 1.5.0 的新 SDK 面向 A2A 1.0.1，补了任务列表与订阅、推送通知配置和授权钩子，旧 0.3 SDK 冻结并移到独立构件，不再加新功能。迁移先盘点对端 Agent 各自支持的协议版本，因为跨团队互操作时版本由对端决定，不能单方面升级；再把授权从自研拦截迁到官方钩子，明确谁能订阅任务、谁能收到推送；最后双跑一段时间，用任务状态与事件序列对账，确认订阅断线重连不丢终态事件后，再下线 0.3 构件，避免依赖冲突与行为漂移。",
+      "keyPoints": [
+        "A2A 管 Agent 间任务",
+        "0.3 冻结拆构件",
+        "版本由对端决定",
+        "授权钩子与订阅对账"
+      ],
+      "followUps": [
+        "MCP 与 A2A 的边界怎么向面试官讲清？",
+        "推送通知的回调地址要防什么滥用？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0006",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Embabel 1.5.6",
+        "工具重试",
+        "幂等"
+      ],
+      "question": "Embabel 1.5.6 让 LLM 调用重试时复用已得到的工具结果，这解决了什么问题，又对工具设计提出了什么要求？",
+      "aliases": [
+        "Agent 重试为什么不能把工具再执行一遍？"
+      ],
+      "answer": "一轮 Agent 执行里模型调用失败重试，若把已完成的工具调用也重跑，写类工具会重复扣款、重复发单，读类工具则浪费配额且结果可能漂移。复用已得工具结果相当于把工具执行与模型生成解耦：工具结果先落盘成事实，重试只重做生成。但前提是工具结果必须可序列化、可判定新鲜度，且要区分可复用的成功结果与不应复用的失败或部分结果；带时效的数据如库存、价格复用前要设过期。工具本身仍应做幂等键防重，因为复用只覆盖框架内重试，进程崩溃恢复、人工重跑等路径仍可能再次触发，框架机制不能替代业务幂等。",
+      "keyPoints": [
+        "重试只重做生成",
+        "工具结果落盘为事实",
+        "时效数据设过期",
+        "不能替代业务幂等键"
+      ],
+      "followUps": [
+        "工具结果复用与结果缓存有什么区别？",
+        "崩溃恢复时如何判断工具到底执行过没有？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0007",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Google ADK Java 2.0",
+        "图工作流",
+        "Agent 编排"
+      ],
+      "question": "Google ADK for Java 2.0 引入图工作流后，什么场景该用图编排而不是让单个 Agent 自由循环调用工具？",
+      "aliases": [
+        "图工作流与 ReAct 自由循环如何选型？"
+      ],
+      "answer": "自由循环把下一步交给模型决定，灵活但路径不可预测、成本与终止条件难控。图工作流把 LLM 节点、普通 Java 函数与工具节点用类型化边连成流程图，路由、并行分支、循环、声明式重试与人工暂停恢复都成为显式结构，适合步骤相对固定、需要审计每一步、失败要定点重试的业务流程，如审批、工单处理。代价是前期建模成本高，需求多变时图会频繁改版，探索型任务反而被束缚。选型原则是确定性要求越高、合规审计越严越用图；开放问答与探索检索用自由循环；常见折中是外层图管流程骨架，单个节点内允许模型自由调用工具。",
+      "keyPoints": [
+        "图把控制流显式化",
+        "路由重试人工暂停内置",
+        "适合固定可审计流程",
+        "图骨架加节点内自由"
+      ],
+      "followUps": [
+        "图里循环节点如何防无限执行？",
+        "ClassifierNode 路由错了怎么兜底？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0008",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Google ADK Java 2.0",
+        "文件 URI",
+        "提示注入"
+      ],
+      "question": "ADK for Java 2.0 默认不再把调用方给的文件 URI 直接送给模型，为什么这是安全默认值，放宽时要加什么策略？",
+      "aliases": [
+        "远程 Agent 传来的文件 URI 为什么不可信？"
+      ],
+      "answer": "文件 URI 可能指向内网地址、云元数据或本地文件，框架若自动抓取并喂给模型，等于替攻击者发起了 SSRF，还可能把抓回的内容当可信上下文，形成间接提示注入。2.0 把调用方、实时内容与远程 A2A Agent 给的 URI 默认降级为文本占位，只允许会话自身工件等受控来源，并提供策略让应用决定哪些 URI 能进模型。放宽时应做域名与协议白名单、禁止私网与重定向到私网、限制大小与类型，并把抓回内容标记为不可信数据而非指令；同时记录来源以便审计。原则是模型能看到什么由服务端策略决定，不由请求方决定。",
+      "keyPoints": [
+        "自动抓取等于 SSRF",
+        "抓回内容是注入面",
+        "默认只放行会话工件",
+        "白名单加私网拦截"
+      ],
+      "followUps": [
+        "会话自身工件为什么相对可信？",
+        "文件内容进模型前还要做哪些清洗？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0009",
+      "category": "microservices",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Quarkus 4.0.2.1",
+        "授权绕过",
+        "路径规范化"
+      ],
+      "question": "Quarkus 4.0.2.1 紧急修复两个路径授权绕过 CVE，这类漏洞的根源是什么，自己写路径权限时如何避免？",
+      "aliases": [
+        "编码斜杠与矩阵参数为什么能绕过路径授权？"
+      ],
+      "answer": "两个 CVE 都源于授权判断与实际路由对路径的理解不一致：编码斜杠、矩阵参数等让安全层看到的路径与资源层匹配的路径不同，或重叠的路径策略合并错误，结果未授权请求落到受保护资源。修复版除补逻辑外，还对含糊路径在认证前直接返回 400。自己实现时要坚持单一规范化入口：先统一解码、去矩阵参数、折叠重复斜杠，再做授权与路由，且两处共用同一规范化结果；策略重叠时明确最长前缀优先还是拒绝优先并写测试；对规范化后仍含糊的请求宁可拒绝。升级上这类紧急版只含修复，应优先于功能版本排期，并回归带编码字符的路径用例。",
+      "keyPoints": [
+        "授权与路由理解不一致",
+        "含糊路径前置 400",
+        "单一规范化入口",
+        "重叠策略语义明确"
+      ],
+      "followUps": [
+        "网关已做路径校验，服务层还要做吗？",
+        "如何构造这类绕过的回归测试集？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0010",
+      "category": "microservices",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "Quarkus 4.0",
+        "平台扩展",
+        "LTS"
+      ],
+      "question": "Quarkus 4.0 不是 LTS、部分 Platform 扩展还在迁移中，生产服务该如何判断升 4.0 还是留在 3.40 LTS？",
+      "aliases": [
+        "框架大版本刚发布时升级决策看什么？"
+      ],
+      "answer": "判断点不在核心框架本身，而在你依赖的扩展是否已回到 Platform 并达到稳定状态：4.0.2 时 Camel Quarkus、Operator SDK 等刚回归，MCP Server 还是 Alpha/Beta，Flow 等一度缺席，且 4.0 支持周期只到 4.1，生产推荐仍是 3.40 LTS。若关键扩展未回归或只是预发布版，升级等于自己承担兼容与安全补丁风险；若依赖都已稳定且需要 Java 21 基线或新特性，可先在非核心服务试点，并确认后续要跟随两个月一版的节奏持续升级。决策要落成清单：扩展清单与状态、Java 基线、支持窗口、回滚路径，缺一项就留在 LTS 等下一个 LTS。",
+      "keyPoints": [
+        "看扩展回归状态",
+        "预发布扩展是风险",
+        "支持窗口短",
+        "试点加回滚清单"
+      ],
+      "followUps": [
+        "扩展在 Platform 之外单独引入有什么风险？",
+        "两个月发版节奏对升级流程意味着什么？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0011",
+      "category": "message-queue",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Apache Camel 4.24",
+        "混沌测试",
+        "Kafka"
+      ],
+      "question": "Camel 4.24 的混沌测试模块能让路由在开发期故意失败，用它验证消息路由的错误处理时应如何设计实验？",
+      "aliases": [
+        "给集成路由做故障注入要控制哪些变量？"
+      ],
+      "answer": "混沌测试的价值是提前暴露重试、死信、幂等与告警是否真按预期工作，而不是制造热闹。设计实验先写假设，如 Kafka 消费端三成消息失败一分钟时不丢消息、恢复后积压能在约定时间内排空；再限定爆炸半径，只在开发或预发环境、只对指定路由与比例注入，并设自动停止条件。观测要覆盖重复消费、顺序破坏、死信量与下游副作用，因为路由重试最容易把一次失败放大成重复写。实验后把发现固化成自动化回归用例。切忌在生产无护栏注入，也不要只注入连接失败而漏掉超时、慢响应这类更常见的半故障。",
+      "keyPoints": [
+        "先写假设再注入",
+        "限定比例与环境",
+        "观测重复与死信",
+        "固化为回归用例"
+      ],
+      "followUps": [
+        "半故障和直接失败的验证重点有何不同？",
+        "混沌实验如何与幂等设计互相验证？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0012",
+      "category": "microservices",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Apache Camel 4.24",
+        "CLI",
+        "AI Agent"
+      ],
+      "question": "Camel 4.24 把 CLI 提速十倍并文档化退出码与 JSON 输出，为什么这对让 AI Agent 操作集成系统很重要？",
+      "aliases": [
+        "面向 Agent 的命令行工具要提供什么契约？"
+      ],
+      "answer": "Agent 通过工具调用操作系统时，靠的是可解析的输出与明确的成败信号，而不是给人看的文本。CLI 输出 JSON、退出码有文档、命令带超时，Agent 才能稳定判断结果、决定重试或上报，不会把警告误读成成功；速度从秒级降到百毫秒级，则让多步探索与校验在可接受延迟内完成。4.24 还提供依赖 CVE 审计，能查漏洞 jar 来自哪条依赖链、路由是否真用到。给 Agent 开放这类工具时仍要做权限分级：只读查询可放开，启停路由、改配置等写操作要审批与审计，并限制命令白名单，防止提示注入把工具当跳板。",
+      "keyPoints": [
+        "JSON 与退出码是契约",
+        "速度决定可探索性",
+        "CVE 审计定位依赖链",
+        "写操作要审批审计"
+      ],
+      "followUps": [
+        "退出码设计为什么比错误文本更可靠？",
+        "如何防提示注入滥用运维 CLI？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0013",
+      "category": "java",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Hibernate 8.0",
+        "EntityAgent",
+        "Jakarta Persistence 4.0"
+      ],
+      "question": "Hibernate 8.0 基于 Jakarta Persistence 4.0 把 StatelessSession 标准化为 EntityAgent，无状态会话适合什么场景、放弃了什么？",
+      "aliases": [
+        "EntityAgent 与 EntityManager 如何选？"
+      ],
+      "answer": "EntityManager 维护持久化上下文，自动脏检查、级联与一级缓存省心，但批量导入导出时实体堆积会吃内存，flush 顺序也难精确控制。无状态的 EntityAgent 不跟踪实体状态，操作即时落库，适合大批量导入、报表抽取、只需按主键增删改的批处理，内存占用可预测。放弃的是自动脏检查与级联便利，改字段必须显式调用更新，关联处理要自己安排，乐观锁与版本校验也要更留意。8.0 仍是开发系列、CR3 以修新功能缺陷为主，生产应等稳定版并先读迁移指南；选型可按是否需要上下文托管来分，批处理走无状态，在线事务走有状态。",
+      "keyPoints": [
+        "无状态不跟踪实体",
+        "适合批量处理",
+        "放弃脏检查与级联",
+        "8.0 仍在开发中"
+      ],
+      "followUps": [
+        "无状态会话下乐观锁失效会怎样表现？",
+        "批量导入时还有哪些内存控制手段？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-24-0014",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "LangChain4j",
+        "Spring Boot 4",
+        "Starter"
+      ],
+      "question": "LangChain4j 的 Spring Boot Starter 分成 Boot 4 与 Boot 3 两个后缀变体，选错或混用会有什么后果，升级时如何核对？",
+      "aliases": [
+        "-spring-boot4-starter 与 -spring-boot-starter 怎么选？"
+      ],
+      "answer": "两个变体对应不同 Spring Boot 大版本的自动配置与依赖基线，Boot 4 用 -spring-boot4-starter，Boot 3.5 及以上用 -spring-boot-starter，核心库版本相同但集成层不同。选错轻则自动配置不生效、AI Service 的 @AiService Bean 注册不上，重则因 Boot 内部 API 变化启动失败或行为悄悄漂移。核对方法是先确认项目 Boot 大版本，再统一所有 LangChain4j starter 的后缀与版本，注意不少集成模块版本带 -beta 后缀，要与核心版本成套管理，不要只升其中一个。升级 Boot 大版本时把 starter 后缀切换列入清单，并用一个最小 AI Service 调用做冒烟验证。",
+      "keyPoints": [
+        "后缀对应 Boot 大版本",
+        "选错自动配置失效",
+        "beta 模块成套管理",
+        "升级清单含后缀切换"
+      ],
+      "followUps": [
+        "为什么集成模块长期带 beta 后缀？",
+        "如何快速确认自动配置是否生效？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    }
+  ]
+}

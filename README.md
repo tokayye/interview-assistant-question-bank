@@ -9,24 +9,24 @@ InterviewAssistantAndroid 的独立开源面试题库。本仓库只维护结构
 
 ## 当前状态
 
-当前共 **589 道原创题**，覆盖 `technical`、`coding`、`sql`、`system_design`、`behavioral`、`scenario` 六种题型。题库按技术分类持续扩充；历史知识点只保留覆盖范围，题目与答案均独立原创编写。
+当前共 **603 道原创题**，覆盖 `technical`、`coding`、`sql`、`system_design`、`behavioral`、`scenario` 六种题型。题库按技术分类持续扩充；历史知识点只保留覆盖范围，题目与答案均独立原创编写。
 
 | 文件 | 分类 | 题数 |
 | --- | --- | ---: |
-| `data/ai-application-zh-cn.json` | AI 应用开发 | 116 |
+| `data/ai-application-zh-cn.json` | AI 应用开发 | 121 |
 | `data/algorithms-zh-cn.json` | 算法与数据结构 | 2 |
 | `data/behavioral-zh-cn.json` | 行为面试 | 9 |
 | `data/career-zh-cn.json` | 简历、谈薪与自我介绍 | 6 |
 | `data/collections-zh-cn.json` | Java 集合与数据结构 | 23 |
-| `data/computer-network-zh-cn.json` | 计算机网络 | 26 |
-| `data/concurrency-zh-cn.json` | Java 并发编程 | 50 |
+| `data/computer-network-zh-cn.json` | 计算机网络 | 28 |
+| `data/concurrency-zh-cn.json` | Java 并发编程 | 51 |
 | `data/design-patterns-zh-cn.json` | 常见设计模式 | 11 |
 | `data/elasticsearch-zh-cn.json` | Elasticsearch | 8 |
-| `data/java-zh-cn.json` | Java 核心与并发 | 52 |
+| `data/java-zh-cn.json` | Java 核心与并发 | 53 |
 | `data/jvm-zh-cn.json` | JVM | 37 |
 | `data/linux-zh-cn.json` | Linux | 14 |
-| `data/message-queue-zh-cn.json` | 消息队列中间件 | 27 |
-| `data/microservices-zh-cn.json` | Spring Cloud 微服务 | 31 |
+| `data/message-queue-zh-cn.json` | 消息队列中间件 | 28 |
+| `data/microservices-zh-cn.json` | Spring Cloud 微服务 | 35 |
 | `data/mybatis-zh-cn.json` | MyBatis 与 MyBatis-Plus | 12 |
 | `data/mysql-zh-cn.json` | MySQL 与 SQL | 36 |
 | `data/netty-zh-cn.json` | Netty | 9 |
