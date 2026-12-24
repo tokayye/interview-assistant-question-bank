@@ -3,7 +3,7 @@
   "bankId": "java-zh-cn",
   "title": "Java 核心与并发",
   "language": "zh-CN",
-  "version": 10,
+  "version": 11,
   "questions": [
     {
       "aliases": [
@@ -1637,6 +1637,34 @@
       ],
       "followUps": [
         "团队如何治理预览特性进入生产代码的审批？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0053",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Hibernate 8.0",
+        "EntityAgent",
+        "Jakarta Persistence 4.0"
+      ],
+      "question": "Hibernate 8.0 基于 Jakarta Persistence 4.0 把 StatelessSession 标准化为 EntityAgent，无状态会话适合什么场景、放弃了什么？",
+      "aliases": [
+        "EntityAgent 与 EntityManager 如何选？"
+      ],
+      "answer": "EntityManager 维护持久化上下文，自动脏检查、级联与一级缓存省心，但批量导入导出时实体堆积会吃内存，flush 顺序也难精确控制。无状态的 EntityAgent 不跟踪实体状态，操作即时落库，适合大批量导入、报表抽取、只需按主键增删改的批处理，内存占用可预测。放弃的是自动脏检查与级联便利，改字段必须显式调用更新，关联处理要自己安排，乐观锁与版本校验也要更留意。8.0 仍是开发系列、CR3 以修新功能缺陷为主，生产应等稳定版并先读迁移指南；选型可按是否需要上下文托管来分，批处理走无状态，在线事务走有状态。",
+      "keyPoints": [
+        "无状态不跟踪实体",
+        "适合批量处理",
+        "放弃脏检查与级联",
+        "8.0 仍在开发中"
+      ],
+      "followUps": [
+        "无状态会话下乐观锁失效会怎样表现？",
+        "批量导入时还有哪些内存控制手段？"
       ],
       "source": {
         "kind": "original"
