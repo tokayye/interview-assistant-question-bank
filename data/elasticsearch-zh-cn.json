@@ -3,7 +3,7 @@
   "bankId": "elasticsearch-zh-cn",
   "title": "Elasticsearch",
   "language": "zh-CN",
-  "version": 1,
+  "version": 2,
   "questions": [
     {
       "id": "elasticsearch-zh-cn-0001",
@@ -244,6 +244,32 @@
       "followUps": [
         "为什么索引和查询要用不同的分词模式？",
         "新增业务词后为什么要考虑重建索引？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "elasticsearch-zh-cn-0009",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Elasticsearch 9.6",
+        "ES|QL",
+        "数据联邦"
+      ],
+      "question": "Elasticsearch 9.6 的 ES|QL S3 数据联邦不用先入索引就能查 Parquet 等文件，适合什么场景、边界在哪里？",
+      "aliases": [
+        "日志已在 S3 里，还需要先导入 Elasticsearch 才能用 ES|QL 查吗？"
+      ],
+      "answer": "9.6 把 ES|QL 数据联邦以技术预览形式带到自管部署，可直接查询 S3 上的 Parquet、CSV、TSV、NDJSON，靠分区与文件裁剪减少扫描，适合冷数据偶发排查、历史日志补查这类不值得长期建索引的数据。边界很明确：预览阶段、Enterprise 且仅有状态部署、数据源只支持 S3，查询性能取决于文件布局与裁剪效果，不能替代热数据的索引检索与聚合。工程上要先治理文件分区键与格式一致性，并给联邦查询设资源上限，避免一次全桶扫描拖垮集群。是否启用可用 esql.federation.enabled 控制。",
+      "keyPoints": [
+        "冷数据免入索引直接查询",
+        "预览阶段且数据源与版本受限",
+        "文件分区治理决定查询成本"
+      ],
+      "followUps": [
+        "什么数据量级后仍应把 S3 数据正式入索引？"
       ],
       "source": {
         "kind": "original"

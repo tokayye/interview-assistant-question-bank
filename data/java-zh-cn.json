@@ -3,7 +3,7 @@
   "bankId": "java-zh-cn",
   "title": "Java 核心与并发",
   "language": "zh-CN",
-  "version": 11,
+  "version": 12,
   "questions": [
     {
       "aliases": [
@@ -1665,6 +1665,32 @@
       "followUps": [
         "无状态会话下乐观锁失效会怎样表现？",
         "批量导入时还有哪些内存控制手段？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "java-zh-cn-0054",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "JDK 28",
+        "javac",
+        "switch 守卫"
+      ],
+      "question": "JDK 28 的 javac 开始对 switch 守卫做异常与可达性分析，存量代码升级编译时会遇到什么新报错？",
+      "aliases": [
+        "switch 的 when 守卫里抛受检异常为什么以前能编译？"
+      ],
+      "answer": "守卫是模式匹配 switch 中 when 后面的布尔条件。JDK 28 起编译器对守卫做两项此前缺失的检查：守卫抛出未捕获也未声明的受检异常会被拒绝，守卫中不可达的语句也会报错。存量代码若在守卫里调用会抛受检异常的方法、或留了恒假分支后的死代码，升级后编译直接失败，需要把异常处理移出守卫、改成先求值再匹配，或清理死代码。这类检查把运行时才暴露的问题提前到编译期，代价是升级时要处理一批表面无害的旧写法，建议在 CI 中先用新 JDK 只编译一遍摸清数量。",
+      "keyPoints": [
+        "守卫受检异常必须捕获或声明",
+        "守卫内不可达语句被拒绝",
+        "升级前先用新 JDK 试编译"
+      ],
+      "followUps": [
+        "守卫里调用有副作用的方法还有什么风险？"
       ],
       "source": {
         "kind": "original"

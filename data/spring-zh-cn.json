@@ -3,7 +3,7 @@
   "bankId": "spring-zh-cn",
   "title": "Spring 与 Spring Boot",
   "language": "zh-CN",
-  "version": 9,
+  "version": 10,
   "questions": [
     {
       "aliases": [
@@ -1764,6 +1764,58 @@
       ],
       "followUps": [
         "任务参数类型转换失败应在哪个阶段暴露？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0062",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2.1",
+        "gRPC",
+        "反射"
+      ],
+      "question": "Spring Boot 4.2.1 默认关闭 gRPC 服务端反射后，哪些东西会坏、哪些不受影响，生产环境应如何取舍？",
+      "aliases": [
+        "升级 Boot 后 grpcurl 查不到服务但调用正常，为什么？"
+      ],
+      "answer": "反射是让工具在运行时询问服务端有哪些服务、消息长什么样，grpcurl 不带 .proto 文件时靠它发现接口。4.2.1 与 4.1.4 起不再默认开启，需显式设 spring.grpc.server.reflection.enabled=true，所以排障脚本和手工探查会先坏，而带生成代码的正式客户端不依赖反射、调用不受影响，健康检查也是独立服务。取舍是默认关闭减少接口结构暴露面，符合最小暴露原则；确需反射时只在非生产或受控网络开启并加鉴权，不要为省事在所有环境一律打开。升级前应盘点依赖反射的脚本与值班手册，提前显式写明开关。",
+      "keyPoints": [
+        "反射供工具发现接口结构",
+        "生成代码客户端与健康检查不受影响",
+        "仅在受控环境显式开启"
+      ],
+      "followUps": [
+        "反射开启时还能叠加哪些访问控制？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0063",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2.1",
+        "Actuator",
+        "CVE-2026-59463"
+      ],
+      "question": "CVE-2026-59463 中 WebFlux Actuator 的 when-authorized 为什么会让匿名请求看到本应遮蔽的值，复查自己服务时看什么？",
+      "aliases": [
+        "show-values 设了 when-authorized，匿名访问 env 仍看到明文说明什么？"
+      ],
+      "answer": "when-authorized 的语义是只对已授权用户展示配置值、其余遮蔽，但受影响版本在 WebFlux 匿名请求下判断出错，匿名者反而能看到明文，属于授权判断与展示策略不一致。修复在 4.2.1、4.1.4、4.0.11。复查不能只看配置：要以匿名、普通用户、管理员三种身份实际请求 env 等敏感端点，确认遮蔽与状态码都符合预期，并检查端点暴露范围、网关是否剥离了身份头。工程上敏感端点应默认不暴露或独立端口加网络隔离，展示策略只是纵深防御的一层，不能替代端点级鉴权。",
+      "keyPoints": [
+        "问题在匿名身份的授权判断",
+        "用三种身份实测敏感端点",
+        "端点隔离优先于展示遮蔽"
+      ],
+      "followUps": [
+        "Actuator 独立管理端口要注意哪些探针兼容问题？"
       ],
       "source": {
         "kind": "original"

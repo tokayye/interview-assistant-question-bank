@@ -3,7 +3,7 @@
   "bankId": "ai-application-zh-cn",
   "title": "AI 应用开发",
   "language": "zh-CN",
-  "version": 11,
+  "version": 12,
   "questions": [
     {
       "id": "ai-application-zh-cn-0001",
@@ -3583,6 +3583,138 @@
       "followUps": [
         "为什么集成模块长期带 beta 后缀？",
         "如何快速确认自动配置是否生效？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0122",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Claude 5.6",
+        "模型迁移",
+        "采样参数"
+      ],
+      "question": "把 Java 应用的模型名直接换成 claude-opus-5-6 或 claude-sonnet-5-6 为什么可能立刻报错，迁移清单应包含什么？",
+      "aliases": [
+        "新 Claude 模型为什么拒绝 temperature 参数？"
+      ],
+      "answer": "这两款 2026 年 12 月 21 日发布的模型把 thinking 设为常开，关闭 thinking 或传 temperature、top_p、top_k 都会返回错误。许多 Spring 应用把 temperature 写在配置里统一注入，只改模型名就会全量失败。迁移要按模型能力分配置：为新模型移除采样参数、复核 max tokens 与 thinking 预算对延迟和成本的影响，并用结构化输出、工具调用等真实用例回归。还要注意 Opus 5.6 要求 30 天数据保留，除非组织符合零保留资格，合规审查不能省。取舍是把模型差异收敛在适配层配置表里，而不是散落在业务代码的条件判断中。",
+      "keyPoints": [
+        "thinking 常开且拒绝采样参数",
+        "按模型能力拆分配置并回归",
+        "核对数据保留合规要求"
+      ],
+      "followUps": [
+        "如何设计模型能力表避免下次迁移再全量改配置？",
+        "thinking 常开后成本预算怎么估？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0123",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Anthropic Java SDK",
+        "结构化输出",
+        "二进制兼容"
+      ],
+      "question": "Anthropic Java SDK 3.26 新增 schema_enforcement_failed 停止原因、3.27 又改 stopDetails 返回类型，对直接调用 SDK 的 Java 服务意味着什么？",
+      "aliases": [
+        "结构化输出被服务端强制校验失败时客户端该如何处理？"
+      ],
+      "answer": "3.26.0 为新模型增加了 schema_enforcement_failed 停止原因，说明结构化输出没通过服务端 schema 强制校验，客户端不能把它当正常完成或简单重试：应记录原始响应、区分是 schema 过严还是模型跑偏，并走降级或人工兜底。3.27.0 中 beta messages 的 stopDetails() 返回新类型，按旧版编译的库可能抛 ClassCastException，属于二进制不兼容，强行覆盖 Spring AI 2.1.1 内置的 3.18.0 更危险。做法是直接用 SDK 的代码重新编译并全量测试，框架托管的依赖不要私自抬版本；停止原因要做穷举处理，未知值也要有默认分支。",
+      "keyPoints": [
+        "新停止原因需专门降级处理",
+        "返回类型变化带来二进制不兼容",
+        "不要强行覆盖框架托管的 SDK 版本"
+      ],
+      "followUps": [
+        "停止原因穷举处理如何防未来新增值漏掉？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0124",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "OpenAI Java SDK",
+        "流式",
+        "取消"
+      ],
+      "question": "OpenAI Java SDK 5.11 让关闭异步流时取消待处理请求后，用户中途停止生成这类场景的服务端设计要补什么？",
+      "aliases": [
+        "用户点停止后上游还在计费，流式接口该如何收尾？"
+      ],
+      "answer": "旧行为下客户端断开或关闭流，上游请求可能继续生成，既浪费 token 也占连接。5.11.0 在关闭异步流时取消 pending 请求，服务端应把下游断连、超时、用户取消统一映射为关闭上游流，并确保取消只执行一次、已生成的部分结果按产品规则保留或丢弃。同时要区分取消与失败的指标口径，否则错误率会被用户主动停止污染。还要注意取消是尽力而为，上游已产生的用量仍可能计费，账单核对不能假设取消即零成本。该版还修复了结构化输出 schema 大小校验误拒，升级后应回归大 schema 用例。",
+      "keyPoints": [
+        "关闭流即取消上游待处理请求",
+        "取消与失败指标分开统计",
+        "取消不等于零计费"
+      ],
+      "followUps": [
+        "虚拟线程下流式取消的传播要注意什么？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0125",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Quarkus MCP",
+        "CVE-2026-157950",
+        "连接劫持"
+      ],
+      "question": "Quarkus MCP Server 的 CVE-2026-157950 与 CVE-2026-157949 共同暴露了什么设计错误，修复版出来前如何止血？",
+      "aliases": [
+        "MCP 通知流的连接 ID 可预测会有什么后果？"
+      ],
+      "answer": "前者是 quarkus-mcp-server-http 的临时通知连接用 transient/ 加自增计数器作 ID 且不校验归属，已登录攻击者猜中 ID 就能拦截、注入或终止他人通知流；后者是 core 把 elicitation、sampling、roots 等待响应请求放在全局表里用自增 ID 索引，却不核对响应来自哪条连接，可伪造他人请求的响应。共同错误是把可预测 ID 当成了授权凭证。截至 2026 年 12 月下旬披露时上游尚无修复版，止血要限制 /mcp/* 仅可信客户端访问、强制认证、不用 HTTP 传输就移除相应扩展，并审计异常连接。自己实现时 ID 必须不可预测且每次操作都绑定连接与主体校验。",
+      "keyPoints": [
+        "可预测 ID 被误当授权凭证",
+        "响应未绑定来源连接可伪造",
+        "无修复版时先收紧暴露面"
+      ],
+      "followUps": [
+        "随机 ID 之外为什么仍必须做归属校验？",
+        "stdio 部署为何不受通知流劫持影响？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0126",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "MCP",
+        "Shell 工具",
+        "白名单"
+      ],
+      "question": "mcp-shell-server 只允许白名单命令却仍被 git -c 绕过执行任意命令，这对自研 Agent 工具的白名单设计有什么教训？",
+      "aliases": [
+        "为什么命令白名单挡不住 git 的参数注入？"
+      ],
+      "answer": "该服务 1.1.1 及更早版本按程序名做白名单，但 git 本身能通过 -c 配置等参数再拉起其他程序，等于白名单里放进了一个通用执行器，1.1.2 才修复。教训是白名单必须细到子命令与参数：只允许预定义的操作模板，参数逐项校验并拒绝以连字符开头的危险选项，工作目录、环境变量也要收敛。更稳妥的是不给 Agent 通用 shell，而是封装成有限的业务工具，每个工具内部固定命令与参数结构。还要以低权限账号运行并设超时与输出上限，假设提示注入一定会尝试越界。",
+      "keyPoints": [
+        "白名单程序本身可再拉起程序",
+        "校验需细到子命令与参数",
+        "优先封装有限业务工具而非通用 shell"
+      ],
+      "followUps": [
+        "哪些常见命令也属于通用执行器需特别警惕？"
       ],
       "source": {
         "kind": "original"

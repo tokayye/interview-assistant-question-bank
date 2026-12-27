@@ -3,7 +3,7 @@
   "bankId": "redis-zh-cn",
   "title": "Redis 缓存实践",
   "language": "zh-CN",
-  "version": 5,
+  "version": 6,
   "questions": [
     {
       "aliases": [
@@ -1101,6 +1101,58 @@
       ],
       "followUps": [
         "为什么生产 Redis 不建议靠多 database 做业务隔离？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "redis-zh-cn-0037",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Redis 8.12",
+        "Set",
+        "成员过期"
+      ],
+      "question": "Redis 8.12 给 Set 成员加了独立过期后，在线用户、临时封禁这类场景可以少写什么，又要注意哪些语义差异？",
+      "aliases": [
+        "Set 里每个成员能单独设 TTL 后还要清理任务吗？"
+      ],
+      "answer": "以前 Set 只有整个 key 的过期，成员级时效要靠 Sorted Set 存时间戳加定时清理，或拆成许多 key。8.12 新增 SEXPIRE、SPEXPIRE、SEXPIREAT、SPEXPIREAT 给单个成员设过期，STTL 等命令查剩余时间，在线名单、临时封禁、防重放集合可以自清理。注意 SADD 重新加入成员不必然刷新其 TTL，续期逻辑要显式调用；统计基数时也要确认过期成员的计数语义，别把 SCARD 当精确在线数做计费。客户端与托管云是否支持新命令需先核对，混部期间旧节点无法执行。取舍是省掉清理任务，但把时效语义绑定到 Redis 版本能力。",
+      "keyPoints": [
+        "成员级 TTL 免去定时清理",
+        "重新加入不等于自动续期",
+        "先核对客户端与托管环境支持"
+      ],
+      "followUps": [
+        "与用 Sorted Set 存过期时间相比各自适合什么规模？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "redis-zh-cn-0038",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Redis 8.12",
+        "HNSW",
+        "SQ8"
+      ],
+      "question": "Redis 8.12 为 HNSW 向量索引提供可选的 SQ8 压缩，做 RAG 向量检索时应如何评估是否开启？",
+      "aliases": [
+        "向量索引开 SQ8 省内存的代价是什么？"
+      ],
+      "answer": "SQ8 是 8 位标量量化，把索引中每个向量维度从浮点压到 8 位，官方称索引内存可显著下降，但量化误差会让近邻排序变粗，召回率可能下滑，尤其在向量维度高、分数差距小的语料上。它是按向量字段 opt-in 的，不会自动改现有索引，开启意味着重建索引并做新旧对比。评估要用真实查询集测 recall@k、延迟与内存三项，并保留全精度重排兜底：先用 SQ8 粗召回更多候选，再用原始向量精排。内存不紧张或召回要求极高时不必开；规模大、成本敏感时收益明显。",
+      "keyPoints": [
+        "SQ8 以召回精度换索引内存",
+        "需重建索引并用真实查询集评估",
+        "可加全精度重排兜底"
+      ],
+      "followUps": [
+        "重排候选数放大多少倍应如何用数据决定？"
       ],
       "source": {
         "kind": "original"
