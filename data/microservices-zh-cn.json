@@ -3,7 +3,7 @@
   "bankId": "microservices-zh-cn",
   "title": "Spring Cloud 微服务",
   "language": "zh-CN",
-  "version": 6,
+  "version": 7,
   "questions": [
     {
       "id": "microservices-zh-cn-0001",
@@ -1044,6 +1044,32 @@
       "followUps": [
         "退出码设计为什么比错误文本更可靠？",
         "如何防提示注入滥用运维 CLI？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "microservices-zh-cn-0036",
+      "type": "scenario",
+      "difficulty": "easy",
+      "tags": [
+        "Helidon",
+        "LTS",
+        "版本选型"
+      ],
+      "question": "Helidon 27 与 Helidon 4 两条线并行发布时，生产服务应如何选，2026 年 12 月的安全更新说明了什么？",
+      "aliases": [
+        "Helidon 27 和 4.5 哪个适合生产长期运行？"
+      ],
+      "answer": "Helidon 27 是跟随 JDK 节奏的特性线，要求 Java 27 或更高；Helidon 4 是 LTS 线，要求 Java 21、推荐 25，下一条 LTS 是 Helidon 29。2026 年 12 月 16 日 Oracle 安全更新同时给出了 27.0.3、4.5.8 与 3.2.24，说明三条线都在维护，但选型应看支持周期与 JDK 基线而非版本号大小：追求稳定与长支持选 4 的 LTS 并跟小版本安全更新，想用最新 JDK 特性且能承受频繁升级才选 27。还要核对依赖库与容器基础镜像的 JDK 版本是否跟得上，避免框架先行、生态滞后。",
+      "keyPoints": [
+        "27 是特性线、4 是 LTS 线",
+        "按支持周期与 JDK 基线选型",
+        "各线都要跟安全小版本"
+      ],
+      "followUps": [
+        "Tip-and-Tail 式发版对企业升级节奏意味着什么？"
       ],
       "source": {
         "kind": "original"

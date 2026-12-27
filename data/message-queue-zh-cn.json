@@ -3,7 +3,7 @@
   "bankId": "message-queue-zh-cn",
   "title": "消息队列中间件",
   "language": "zh-CN",
-  "version": 4,
+  "version": 5,
   "questions": [
     {
       "id": "message-queue-zh-cn-0001",
@@ -841,6 +841,59 @@
       "followUps": [
         "半故障和直接失败的验证重点有何不同？",
         "混沌实验如何与幂等设计互相验证？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "message-queue-zh-cn-0029",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring Kafka",
+        "CVE-2026-59498",
+        "异常分类"
+      ],
+      "question": "Spring for Apache Kafka 的 CVE-2026-59498 为什么一个深层嵌套异常就能拖垮消费者，升级与临时缓解分别怎么做？",
+      "aliases": [
+        "Kafka 监听器异常嵌套很深时为什么会反复再均衡？"
+      ],
+      "answer": "根源不在业务异常本身，而在错误处理器判断是否重试的 ExceptionMatcher：旧实现每检查一层 cause 就重走剩余原因链，嵌套越深耗时近似指数增长，且这段分类跑在消费者线程上，超过 max.poll.interval.ms 后会被判定失联并触发再均衡，毒消息重投后循环。修复版 4.2.1、4.1.4、4.0.10 把遍历改为线性，受影响为 4.0.0 至 4.2.0，应按所在线升级。暂时升不了时，可把外层包装异常类型用 addRetryableExceptions 显式标为可重试，让遍历在首个该类型处停下；同时限制可写入 topic 的主体并给监听器设嵌套深度与死信兜底。",
+      "keyPoints": [
+        "分类在消费者线程同步执行",
+        "旧遍历指数级、修复后线性",
+        "按版本线升级并可用可重试类型截断遍历"
+      ],
+      "followUps": [
+        "升级后如何验证毒消息不再引发再均衡？",
+        "为什么只调大 max.poll.interval.ms 不是修复？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "message-queue-zh-cn-0030",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Kafka",
+        "重试主题",
+        "退避"
+      ],
+      "question": "Spring Kafka 重试主题配置了超过一天的退避却被静默跳过，排查时应先怀疑什么，怎样防同类静默失效？",
+      "aliases": [
+        "重试间隔设为两天却很快重试，可能是什么版本问题？"
+      ],
+      "answer": "先查版本：4.2.1 修复了一个长期缺陷，retry topic 的 back-off 超过一天会被静默跳过，该问题自 3.3.16、4.0.6、4.1.0 起存在，配置看起来合法、日志也不报错，所以极易误判为时钟或分区问题。排查顺序是确认实际解析到的 spring-kafka 版本、打印生效的退避策略、用一条测试消息验证下一次投递时间戳，而不是先改业务监听器。防静默失效要把关键延迟做成可观测指标：记录计划重试时间与实际投递时间的差并告警，升级依赖时对长退避、死信等边界值加集成测试。取舍上，超长退避本就应评估是否改用定时任务或延迟队列，避免消息在重试主题里长期占位。",
+      "keyPoints": [
+        "长退避被跳过是已知版本缺陷",
+        "用计划与实际投递时间差验证",
+        "边界配置需指标告警与集成测试"
+      ],
+      "followUps": [
+        "多长的退避适合留在重试主题而非定时任务？"
       ],
       "source": {
         "kind": "original"
