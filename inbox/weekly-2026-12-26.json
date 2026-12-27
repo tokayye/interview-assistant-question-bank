@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 1,
+  "bankId": "weekly-2026-12-26",
+  "version": 1,
+  "title": "每周新题 2026-12-26",
+  "language": "zh-CN",
+  "questions": [
+    {
+      "id": "weekly-2026-12-26-0001",
+      "category": "message-queue",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring Kafka",
+        "CVE-2026-59498",
+        "异常分类"
+      ],
+      "question": "Spring for Apache Kafka 的 CVE-2026-59498 为什么一个深层嵌套异常就能拖垮消费者，升级与临时缓解分别怎么做？",
+      "aliases": [
+        "Kafka 监听器异常嵌套很深时为什么会反复再均衡？"
+      ],
+      "answer": "根源不在业务异常本身，而在错误处理器判断是否重试的 ExceptionMatcher：旧实现每检查一层 cause 就重走剩余原因链，嵌套越深耗时近似指数增长，且这段分类跑在消费者线程上，超过 max.poll.interval.ms 后会被判定失联并触发再均衡，毒消息重投后循环。修复版 4.2.1、4.1.4、4.0.10 把遍历改为线性，受影响为 4.0.0 至 4.2.0，应按所在线升级。暂时升不了时，可把外层包装异常类型用 addRetryableExceptions 显式标为可重试，让遍历在首个该类型处停下；同时限制可写入 topic 的主体并给监听器设嵌套深度与死信兜底。",
+      "keyPoints": [
+        "分类在消费者线程同步执行",
+        "旧遍历指数级、修复后线性",
+        "按版本线升级并可用可重试类型截断遍历"
+      ],
+      "followUps": [
+        "升级后如何验证毒消息不再引发再均衡？",
+        "为什么只调大 max.poll.interval.ms 不是修复？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0002",
+      "category": "message-queue",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Kafka",
+        "重试主题",
+        "退避"
+      ],
+      "question": "Spring Kafka 重试主题配置了超过一天的退避却被静默跳过，排查时应先怀疑什么，怎样防同类静默失效？",
+      "aliases": [
+        "重试间隔设为两天却很快重试，可能是什么版本问题？"
+      ],
+      "answer": "先查版本：4.2.1 修复了一个长期缺陷，retry topic 的 back-off 超过一天会被静默跳过，该问题自 3.3.16、4.0.6、4.1.0 起存在，配置看起来合法、日志也不报错，所以极易误判为时钟或分区问题。排查顺序是确认实际解析到的 spring-kafka 版本、打印生效的退避策略、用一条测试消息验证下一次投递时间戳，而不是先改业务监听器。防静默失效要把关键延迟做成可观测指标：记录计划重试时间与实际投递时间的差并告警，升级依赖时对长退避、死信等边界值加集成测试。取舍上，超长退避本就应评估是否改用定时任务或延迟队列，避免消息在重试主题里长期占位。",
+      "keyPoints": [
+        "长退避被跳过是已知版本缺陷",
+        "用计划与实际投递时间差验证",
+        "边界配置需指标告警与集成测试"
+      ],
+      "followUps": [
+        "多长的退避适合留在重试主题而非定时任务？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0003",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2.1",
+        "gRPC",
+        "反射"
+      ],
+      "question": "Spring Boot 4.2.1 默认关闭 gRPC 服务端反射后，哪些东西会坏、哪些不受影响，生产环境应如何取舍？",
+      "aliases": [
+        "升级 Boot 后 grpcurl 查不到服务但调用正常，为什么？"
+      ],
+      "answer": "反射是让工具在运行时询问服务端有哪些服务、消息长什么样，grpcurl 不带 .proto 文件时靠它发现接口。4.2.1 与 4.1.4 起不再默认开启，需显式设 spring.grpc.server.reflection.enabled=true，所以排障脚本和手工探查会先坏，而带生成代码的正式客户端不依赖反射、调用不受影响，健康检查也是独立服务。取舍是默认关闭减少接口结构暴露面，符合最小暴露原则；确需反射时只在非生产或受控网络开启并加鉴权，不要为省事在所有环境一律打开。升级前应盘点依赖反射的脚本与值班手册，提前显式写明开关。",
+      "keyPoints": [
+        "反射供工具发现接口结构",
+        "生成代码客户端与健康检查不受影响",
+        "仅在受控环境显式开启"
+      ],
+      "followUps": [
+        "反射开启时还能叠加哪些访问控制？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0004",
+      "category": "spring",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Boot 4.2.1",
+        "Actuator",
+        "CVE-2026-59463"
+      ],
+      "question": "CVE-2026-59463 中 WebFlux Actuator 的 when-authorized 为什么会让匿名请求看到本应遮蔽的值，复查自己服务时看什么？",
+      "aliases": [
+        "show-values 设了 when-authorized，匿名访问 env 仍看到明文说明什么？"
+      ],
+      "answer": "when-authorized 的语义是只对已授权用户展示配置值、其余遮蔽，但受影响版本在 WebFlux 匿名请求下判断出错，匿名者反而能看到明文，属于授权判断与展示策略不一致。修复在 4.2.1、4.1.4、4.0.11。复查不能只看配置：要以匿名、普通用户、管理员三种身份实际请求 env 等敏感端点，确认遮蔽与状态码都符合预期，并检查端点暴露范围、网关是否剥离了身份头。工程上敏感端点应默认不暴露或独立端口加网络隔离，展示策略只是纵深防御的一层，不能替代端点级鉴权。",
+      "keyPoints": [
+        "问题在匿名身份的授权判断",
+        "用三种身份实测敏感端点",
+        "端点隔离优先于展示遮蔽"
+      ],
+      "followUps": [
+        "Actuator 独立管理端口要注意哪些探针兼容问题？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0005",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Claude 5.6",
+        "模型迁移",
+        "采样参数"
+      ],
+      "question": "把 Java 应用的模型名直接换成 claude-opus-5-6 或 claude-sonnet-5-6 为什么可能立刻报错，迁移清单应包含什么？",
+      "aliases": [
+        "新 Claude 模型为什么拒绝 temperature 参数？"
+      ],
+      "answer": "这两款 2026 年 12 月 21 日发布的模型把 thinking 设为常开，关闭 thinking 或传 temperature、top_p、top_k 都会返回错误。许多 Spring 应用把 temperature 写在配置里统一注入，只改模型名就会全量失败。迁移要按模型能力分配置：为新模型移除采样参数、复核 max tokens 与 thinking 预算对延迟和成本的影响，并用结构化输出、工具调用等真实用例回归。还要注意 Opus 5.6 要求 30 天数据保留，除非组织符合零保留资格，合规审查不能省。取舍是把模型差异收敛在适配层配置表里，而不是散落在业务代码的条件判断中。",
+      "keyPoints": [
+        "thinking 常开且拒绝采样参数",
+        "按模型能力拆分配置并回归",
+        "核对数据保留合规要求"
+      ],
+      "followUps": [
+        "如何设计模型能力表避免下次迁移再全量改配置？",
+        "thinking 常开后成本预算怎么估？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0006",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Anthropic Java SDK",
+        "结构化输出",
+        "二进制兼容"
+      ],
+      "question": "Anthropic Java SDK 3.26 新增 schema_enforcement_failed 停止原因、3.27 又改 stopDetails 返回类型，对直接调用 SDK 的 Java 服务意味着什么？",
+      "aliases": [
+        "结构化输出被服务端强制校验失败时客户端该如何处理？"
+      ],
+      "answer": "3.26.0 为新模型增加了 schema_enforcement_failed 停止原因，说明结构化输出没通过服务端 schema 强制校验，客户端不能把它当正常完成或简单重试：应记录原始响应、区分是 schema 过严还是模型跑偏，并走降级或人工兜底。3.27.0 中 beta messages 的 stopDetails() 返回新类型，按旧版编译的库可能抛 ClassCastException，属于二进制不兼容，强行覆盖 Spring AI 2.1.1 内置的 3.18.0 更危险。做法是直接用 SDK 的代码重新编译并全量测试，框架托管的依赖不要私自抬版本；停止原因要做穷举处理，未知值也要有默认分支。",
+      "keyPoints": [
+        "新停止原因需专门降级处理",
+        "返回类型变化带来二进制不兼容",
+        "不要强行覆盖框架托管的 SDK 版本"
+      ],
+      "followUps": [
+        "停止原因穷举处理如何防未来新增值漏掉？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0007",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "OpenAI Java SDK",
+        "流式",
+        "取消"
+      ],
+      "question": "OpenAI Java SDK 5.11 让关闭异步流时取消待处理请求后，用户中途停止生成这类场景的服务端设计要补什么？",
+      "aliases": [
+        "用户点停止后上游还在计费，流式接口该如何收尾？"
+      ],
+      "answer": "旧行为下客户端断开或关闭流，上游请求可能继续生成，既浪费 token 也占连接。5.11.0 在关闭异步流时取消 pending 请求，服务端应把下游断连、超时、用户取消统一映射为关闭上游流，并确保取消只执行一次、已生成的部分结果按产品规则保留或丢弃。同时要区分取消与失败的指标口径，否则错误率会被用户主动停止污染。还要注意取消是尽力而为，上游已产生的用量仍可能计费，账单核对不能假设取消即零成本。该版还修复了结构化输出 schema 大小校验误拒，升级后应回归大 schema 用例。",
+      "keyPoints": [
+        "关闭流即取消上游待处理请求",
+        "取消与失败指标分开统计",
+        "取消不等于零计费"
+      ],
+      "followUps": [
+        "虚拟线程下流式取消的传播要注意什么？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0008",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "Quarkus MCP",
+        "CVE-2026-157950",
+        "连接劫持"
+      ],
+      "question": "Quarkus MCP Server 的 CVE-2026-157950 与 CVE-2026-157949 共同暴露了什么设计错误，修复版出来前如何止血？",
+      "aliases": [
+        "MCP 通知流的连接 ID 可预测会有什么后果？"
+      ],
+      "answer": "前者是 quarkus-mcp-server-http 的临时通知连接用 transient/ 加自增计数器作 ID 且不校验归属，已登录攻击者猜中 ID 就能拦截、注入或终止他人通知流；后者是 core 把 elicitation、sampling、roots 等待响应请求放在全局表里用自增 ID 索引，却不核对响应来自哪条连接，可伪造他人请求的响应。共同错误是把可预测 ID 当成了授权凭证。截至 2026 年 12 月下旬披露时上游尚无修复版，止血要限制 /mcp/* 仅可信客户端访问、强制认证、不用 HTTP 传输就移除相应扩展，并审计异常连接。自己实现时 ID 必须不可预测且每次操作都绑定连接与主体校验。",
+      "keyPoints": [
+        "可预测 ID 被误当授权凭证",
+        "响应未绑定来源连接可伪造",
+        "无修复版时先收紧暴露面"
+      ],
+      "followUps": [
+        "随机 ID 之外为什么仍必须做归属校验？",
+        "stdio 部署为何不受通知流劫持影响？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0009",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "MCP",
+        "Shell 工具",
+        "白名单"
+      ],
+      "question": "mcp-shell-server 只允许白名单命令却仍被 git -c 绕过执行任意命令，这对自研 Agent 工具的白名单设计有什么教训？",
+      "aliases": [
+        "为什么命令白名单挡不住 git 的参数注入？"
+      ],
+      "answer": "该服务 1.1.1 及更早版本按程序名做白名单，但 git 本身能通过 -c 配置等参数再拉起其他程序，等于白名单里放进了一个通用执行器，1.1.2 才修复。教训是白名单必须细到子命令与参数：只允许预定义的操作模板，参数逐项校验并拒绝以连字符开头的危险选项，工作目录、环境变量也要收敛。更稳妥的是不给 Agent 通用 shell，而是封装成有限的业务工具，每个工具内部固定命令与参数结构。还要以低权限账号运行并设超时与输出上限，假设提示注入一定会尝试越界。",
+      "keyPoints": [
+        "白名单程序本身可再拉起程序",
+        "校验需细到子命令与参数",
+        "优先封装有限业务工具而非通用 shell"
+      ],
+      "followUps": [
+        "哪些常见命令也属于通用执行器需特别警惕？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0010",
+      "category": "redis",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Redis 8.12",
+        "Set",
+        "成员过期"
+      ],
+      "question": "Redis 8.12 给 Set 成员加了独立过期后，在线用户、临时封禁这类场景可以少写什么，又要注意哪些语义差异？",
+      "aliases": [
+        "Set 里每个成员能单独设 TTL 后还要清理任务吗？"
+      ],
+      "answer": "以前 Set 只有整个 key 的过期，成员级时效要靠 Sorted Set 存时间戳加定时清理，或拆成许多 key。8.12 新增 SEXPIRE、SPEXPIRE、SEXPIREAT、SPEXPIREAT 给单个成员设过期，STTL 等命令查剩余时间，在线名单、临时封禁、防重放集合可以自清理。注意 SADD 重新加入成员不必然刷新其 TTL，续期逻辑要显式调用；统计基数时也要确认过期成员的计数语义，别把 SCARD 当精确在线数做计费。客户端与托管云是否支持新命令需先核对，混部期间旧节点无法执行。取舍是省掉清理任务，但把时效语义绑定到 Redis 版本能力。",
+      "keyPoints": [
+        "成员级 TTL 免去定时清理",
+        "重新加入不等于自动续期",
+        "先核对客户端与托管环境支持"
+      ],
+      "followUps": [
+        "与用 Sorted Set 存过期时间相比各自适合什么规模？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0011",
+      "category": "redis",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Redis 8.12",
+        "HNSW",
+        "SQ8"
+      ],
+      "question": "Redis 8.12 为 HNSW 向量索引提供可选的 SQ8 压缩，做 RAG 向量检索时应如何评估是否开启？",
+      "aliases": [
+        "向量索引开 SQ8 省内存的代价是什么？"
+      ],
+      "answer": "SQ8 是 8 位标量量化，把索引中每个向量维度从浮点压到 8 位，官方称索引内存可显著下降，但量化误差会让近邻排序变粗，召回率可能下滑，尤其在向量维度高、分数差距小的语料上。它是按向量字段 opt-in 的，不会自动改现有索引，开启意味着重建索引并做新旧对比。评估要用真实查询集测 recall@k、延迟与内存三项，并保留全精度重排兜底：先用 SQ8 粗召回更多候选，再用原始向量精排。内存不紧张或召回要求极高时不必开；规模大、成本敏感时收益明显。",
+      "keyPoints": [
+        "SQ8 以召回精度换索引内存",
+        "需重建索引并用真实查询集评估",
+        "可加全精度重排兜底"
+      ],
+      "followUps": [
+        "重排候选数放大多少倍应如何用数据决定？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0012",
+      "category": "elasticsearch",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Elasticsearch 9.6",
+        "ES|QL",
+        "数据联邦"
+      ],
+      "question": "Elasticsearch 9.6 的 ES|QL S3 数据联邦不用先入索引就能查 Parquet 等文件，适合什么场景、边界在哪里？",
+      "aliases": [
+        "日志已在 S3 里，还需要先导入 Elasticsearch 才能用 ES|QL 查吗？"
+      ],
+      "answer": "9.6 把 ES|QL 数据联邦以技术预览形式带到自管部署，可直接查询 S3 上的 Parquet、CSV、TSV、NDJSON，靠分区与文件裁剪减少扫描，适合冷数据偶发排查、历史日志补查这类不值得长期建索引的数据。边界很明确：预览阶段、Enterprise 且仅有状态部署、数据源只支持 S3，查询性能取决于文件布局与裁剪效果，不能替代热数据的索引检索与聚合。工程上要先治理文件分区键与格式一致性，并给联邦查询设资源上限，避免一次全桶扫描拖垮集群。是否启用可用 esql.federation.enabled 控制。",
+      "keyPoints": [
+        "冷数据免入索引直接查询",
+        "预览阶段且数据源与版本受限",
+        "文件分区治理决定查询成本"
+      ],
+      "followUps": [
+        "什么数据量级后仍应把 S3 数据正式入索引？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0013",
+      "category": "java",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "JDK 28",
+        "javac",
+        "switch 守卫"
+      ],
+      "question": "JDK 28 的 javac 开始对 switch 守卫做异常与可达性分析，存量代码升级编译时会遇到什么新报错？",
+      "aliases": [
+        "switch 的 when 守卫里抛受检异常为什么以前能编译？"
+      ],
+      "answer": "守卫是模式匹配 switch 中 when 后面的布尔条件。JDK 28 起编译器对守卫做两项此前缺失的检查：守卫抛出未捕获也未声明的受检异常会被拒绝，守卫中不可达的语句也会报错。存量代码若在守卫里调用会抛受检异常的方法、或留了恒假分支后的死代码，升级后编译直接失败，需要把异常处理移出守卫、改成先求值再匹配，或清理死代码。这类检查把运行时才暴露的问题提前到编译期，代价是升级时要处理一批表面无害的旧写法，建议在 CI 中先用新 JDK 只编译一遍摸清数量。",
+      "keyPoints": [
+        "守卫受检异常必须捕获或声明",
+        "守卫内不可达语句被拒绝",
+        "升级前先用新 JDK 试编译"
+      ],
+      "followUps": [
+        "守卫里调用有副作用的方法还有什么风险？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-26-0014",
+      "category": "microservices",
+      "type": "scenario",
+      "difficulty": "easy",
+      "tags": [
+        "Helidon",
+        "LTS",
+        "版本选型"
+      ],
+      "question": "Helidon 27 与 Helidon 4 两条线并行发布时，生产服务应如何选，2026 年 12 月的安全更新说明了什么？",
+      "aliases": [
+        "Helidon 27 和 4.5 哪个适合生产长期运行？"
+      ],
+      "answer": "Helidon 27 是跟随 JDK 节奏的特性线，要求 Java 27 或更高；Helidon 4 是 LTS 线，要求 Java 21、推荐 25，下一条 LTS 是 Helidon 29。2026 年 12 月 16 日 Oracle 安全更新同时给出了 27.0.3、4.5.8 与 3.2.24，说明三条线都在维护，但选型应看支持周期与 JDK 基线而非版本号大小：追求稳定与长支持选 4 的 LTS 并跟小版本安全更新，想用最新 JDK 特性且能承受频繁升级才选 27。还要核对依赖库与容器基础镜像的 JDK 版本是否跟得上，避免框架先行、生态滞后。",
+      "keyPoints": [
+        "27 是特性线、4 是 LTS 线",
+        "按支持周期与 JDK 基线选型",
+        "各线都要跟安全小版本"
+      ],
+      "followUps": [
+        "Tip-and-Tail 式发版对企业升级节奏意味着什么？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    }
+  ]
+}
