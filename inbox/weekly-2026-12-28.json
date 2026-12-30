@@ -1,0 +1,401 @@
+{
+  "schemaVersion": 1,
+  "bankId": "weekly-2026-12-28",
+  "version": 1,
+  "title": "每周新题 2026-12-28",
+  "language": "zh-CN",
+  "questions": [
+    {
+      "id": "weekly-2026-12-28-0001",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j",
+        "流式取消",
+        "TokenStream"
+      ],
+      "question": "LangChain4j 1.25.1 给 TokenStream 增加 cancel() 后，用户中途停止生成时服务端应如何接线，为什么它比 StreamingHandle 更易用？",
+      "aliases": [
+        "TokenStream.cancel() 解决了什么取消盲区？"
+      ],
+      "answer": "此前取消依赖回调里拿到的 StreamingHandle，首个 token 到达前、两轮 LLM 调用之间或模型不提供句柄时根本无从取消，请求只能跑完白耗 token。cancel() 可在 start() 后任意位置调用，覆盖这些窗口。服务端应把客户端断连、超时与用户点停止统一映射到 cancel()，并监听取消完成回调做资源回收与计费截断；同时注意已执行的工具副作用不会因取消自动回滚，需配合补偿或幂等设计，且取消是尽力而为，上游 HTTP 调用未必立刻中止，预算统计要按实际用量对账。",
+      "keyPoints": [
+        "StreamingHandle 有回调盲区，cancel() 全程可调用",
+        "断连、超时、手动停止统一映射到取消",
+        "已执行工具副作用需补偿或幂等兜底",
+        "取消尽力而为，计费按实际用量对账"
+      ],
+      "followUps": [
+        "取消后已产生的部分回答要不要落库展示？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0002",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "MCP",
+        "SSRF",
+        "LangChain4j"
+      ],
+      "question": "LangChain4j 1.25.1 默认关闭 MCP Streamable HTTP 重定向并限制分页列表长度，这两处加固分别防什么攻击，升级后哪些合法部署会受影响？",
+      "aliases": [
+        "MCP 客户端为什么不该自动跟随重定向？"
+      ],
+      "answer": "自动跟随重定向等于让被连接的 MCP 服务端能把客户端引向内网地址，构成 SSRF 跳板，尤其当服务端地址来自用户配置或注册中心时风险更高；默认关闭后，确需跳转的部署应改用最终地址直连，或显式开启并做域名白名单与私网地址拦截。分页列表不设上限时，恶意或故障服务端可无限返回工具、资源条目拖垮客户端内存与上下文预算，限制后超大工具集会被截断，应用应改走按需检索而非全量拉取。升级属破坏性变更，需回归连接配置与工具发现流程。",
+      "keyPoints": [
+        "重定向可被服务端利用做 SSRF 跳板",
+        "合法跳转改直连或白名单显式开启",
+        "分页上限防内存与上下文被拖垮",
+        "超大工具集改按需检索"
+      ],
+      "followUps": [
+        "客户端如何校验 MCP 服务端地址不指向私网？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0003",
+      "category": "ai-application",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "RAG",
+        "文档解析",
+        "LangChain4j"
+      ],
+      "question": "LangChain4j 1.25.1 给 YAML 与 Office 文档解析加了大小上限，做 RAG 入库时为什么仅靠解析库上限还不够，流水线还要补哪些闸门？",
+      "aliases": [
+        "RAG 入库解析用户文档要防哪些资源耗尽？"
+      ],
+      "answer": "解析库上限只挡住单文件在解析阶段的膨胀，挡不住压缩包解压炸弹、多文件并发入库打满 CPU 与内存、以及解析成功后切片数量爆炸撑爆向量库。流水线应在入口做文件大小、类型与配额校验，解析放进隔离的限流 worker 并设超时，解压时校验展开后总大小与文件数，切片后限制单文档 chunk 数与总 token，入库前做租户级速率与存储配额检查。超限文档应明确拒绝并记录原因，而不是静默截断，避免知识库内容残缺却无人知晓。",
+      "keyPoints": [
+        "解析库上限只覆盖单文件解析阶段",
+        "入口校验大小、类型与租户配额",
+        "隔离限流 worker 加超时与解压校验",
+        "限制 chunk 数，超限明确拒绝"
+      ],
+      "followUps": [
+        "大文档被拒绝后如何给用户可操作的反馈？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0004",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Jakarta Agentic AI",
+        "Agent 标准",
+        "可移植性"
+      ],
+      "question": "Jakarta Agentic AI 1.0 发布首个 RC 后，Java 团队在标准 API 与 Spring AI、LangChain4j 这类框架 API 之间应如何取舍？",
+      "aliases": [
+        "Agent 标准化对 Java 应用意味着什么？"
+      ],
+      "answer": "标准 API 的价值在可移植与厂商中立：同一套 Agent 抽象可换实现、换运行时，长期降低锁定；代价是 RC 阶段接口仍可能调整，且标准通常只覆盖共性，工具治理、记忆、护栏等生产能力仍要靠实现或自研补齐。框架 API 功能更全、迭代更快，但深度绑定其 Advisor、AI Service 等模型。务实做法是业务层只依赖自有端口接口，把框架调用收敛在适配层；新项目可小范围试标准实现验证成熟度，存量系统等 1.0 正式版与主流实现跟进后再评估迁移，避免为追标准重写已稳定的编排逻辑。",
+      "keyPoints": [
+        "标准换可移植，框架换功能与速度",
+        "RC 接口未定，生产能力仍需补齐",
+        "业务层依赖自有端口，框架收敛在适配层",
+        "存量等正式版与实现成熟再迁移"
+      ],
+      "followUps": [
+        "如何判断一个 Agent 标准是否已可上生产？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0005",
+      "category": "ai-application",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "jHive",
+        "本地推理",
+        "JVM"
+      ],
+      "question": "jHive 这类在单个 JDK 进程内跑 LLM 推理的方案，相比调用云端模型 API 适合什么场景，落地时要先验证哪些硬指标？",
+      "aliases": [
+        "JVM 内本地推理与云端 API 如何选型？"
+      ],
+      "answer": "进程内推理省掉网络往返与数据出境，适合数据敏感、离线或低延迟的小模型任务，如分类、抽取、嵌入与简单生成；代价是模型规模受本机内存与算力限制，推理会与业务线程争抢 CPU/GPU，扩容等于扩应用实例。落地前要实测目标硬件上的首 token 延迟、吞吐与内存占用，确认模型量化后精度损失可接受，并设计推理队列与并发上限防止拖垮主业务；还要评估模型更新、许可证与故障隔离。若任务需要大模型推理能力或弹性峰值，云端 API 仍更划算，常见组合是小模型本地兜底、大模型云端处理。",
+      "keyPoints": [
+        "本地推理适合敏感、离线、低延迟小任务",
+        "先测延迟、吞吐、内存与量化精度",
+        "推理限流隔离，避免拖垮主业务",
+        "大小模型混合是常见组合"
+      ],
+      "followUps": [
+        "本地推理的成本模型与 API 计费如何对比？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0006",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Framework",
+        "FreeMarker",
+        "路径穿越"
+      ],
+      "question": "CVE-2026-123896 中 SpringTemplateLoader 被百分号编码的视图名穿越读到模板目录外文件，这类漏洞的根源是什么，自己写资源加载时如何防？",
+      "aliases": [
+        "视图名为什么能变成任意文件读取？"
+      ],
+      "answer": "根源是把外部可控的视图名当可信路径拼接，且解码与规范化顺序不当：编码的 ../ 在校验时看似普通字符串，落到文件系统时却变成上跳目录。修复版在 Framework 7.1.1 与 7.0.12，自己写加载器时应先完整解码再规范化路径，校验最终绝对路径必须位于允许根目录之内，拒绝绝对路径与盘符，并对符号链接做真实路径复核；同时视图名最好走白名单映射而非直接拼路径。排查存量服务时先确认是否用 FreeMarker 且视图名可被请求影响，再升级并回归模板加载。",
+      "keyPoints": [
+        "外部视图名被当可信路径拼接",
+        "先解码规范化，再校验根目录包含",
+        "拒绝绝对路径，复核符号链接真实路径",
+        "视图名走白名单映射更稳"
+      ],
+      "followUps": [
+        "只过滤 ../ 字符串为什么挡不住这类穿越？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0007",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring Boot",
+        "gRPC",
+        "CSRF"
+      ],
+      "question": "CVE-2026-59465 中 Servlet 版 gRPC 匹配器的状态跨应用上下文泄漏为何能关掉非 gRPC 端点的 CSRF 防护，多上下文部署应如何排查？",
+      "aliases": [
+        "gRPC 匹配器状态泄漏为什么影响 CSRF？"
+      ],
+      "answer": "匹配器本应只在单个应用上下文内判断某路径是否走 gRPC，从而决定是否豁免 CSRF；状态若被静态或共享结构跨上下文复用，另一个上下文里同路径的普通 Web 端点会被误判为 gRPC 请求而跳过 CSRF 校验，攻击者可借受害者浏览器发起伪造请求。排查时先确认是否同 JVM 跑多个应用上下文、是否启用 Servlet 版 gRPC、是否存在同路径的非 gRPC 写接口；修复靠升级到 Boot 4.2.1 等修复版，临时缓解可拆分上下文到独立进程或对写接口补自定义 CSRF 校验，并回归跨上下文同路径场景。",
+      "keyPoints": [
+        "匹配状态跨上下文复用导致误判",
+        "误判 gRPC 会豁免 CSRF 校验",
+        "排查多上下文、同路径写接口",
+        "升级修复版，临时拆分或补校验"
+      ],
+      "followUps": [
+        "为什么 CSRF 豁免逻辑必须按上下文隔离？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0008",
+      "category": "spring",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "Spring Session",
+        "Cookie",
+        "WAR 部署"
+      ],
+      "question": "CVE-2026-59466 里 Spring Boot 以 WAR 部署时 Session Cookie 没被标记 Secure，排查与修复时要注意什么？",
+      "aliases": [
+        "WAR 部署为什么会丢掉 Cookie 的 Secure 标记？"
+      ],
+      "answer": "Secure 标记决定浏览器是否只在 HTTPS 下发送会话 Cookie，缺失时一旦用户访问同域 HTTP 页面或被降级攻击，会话标识就可能明文泄漏被劫持。该问题只出现在 WAR 部署形态，内嵌容器部署不受影响，排查时先确认部署方式与实际响应头，而不是只看配置文件。修复优先升级到 Boot 4.2.1 等版本；临时可在反向代理层强制给 Set-Cookie 补 Secure 并开启 HSTS，但要注意纯 HTTP 的内部测试环境会被浏览器拒收 Cookie。修复后要用真实 HTTPS 请求验证响应头，并检查其他自定义 Cookie 是否同样缺标记。",
+      "keyPoints": [
+        "缺 Secure 会让会话 Cookie 明文泄漏",
+        "问题只在 WAR 部署，先看实际响应头",
+        "升级修复，代理补标记加 HSTS 临时缓解",
+        "验证 HTTPS 响应头与其他 Cookie"
+      ],
+      "followUps": [
+        "SameSite 与 Secure 分别防什么？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0009",
+      "category": "microservices",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Micronaut",
+        "AWS Lambda",
+        "身份头"
+      ],
+      "question": "Micronaut 5.2.11 修复的 Lambda 认证绕过源于无 authorizer claims 时信任 x-amzn-oidc-identity 头，这给网关后服务什么教训？",
+      "aliases": [
+        "为什么不能直接信任网关注入的身份头？"
+      ],
+      "answer": "身份头只有在可信网关独占入口、且外部请求无法伪造时才成立；该漏洞中请求没有 authorizer claims 时代码仍采信 x-amzn-oidc-identity，攻击者只要能直连函数或绕过网关就能自报身份。教训是认证必须 fail-closed：缺 claims 就拒绝，而不是回退到头信息；同时要保证服务只接受网关流量，剥离外部传入的同名头，并对头做签名或 mTLS 校验。排查存量系统时逐个核对所有读身份头的入口，确认其前置网关是否强制鉴权、直连路径是否被网络策略封死，修复后补无 claims 请求的回归测试。",
+      "keyPoints": [
+        "身份头可信前提是网关独占入口",
+        "缺 claims 必须拒绝，fail-closed",
+        "剥离外部同名头，签名或 mTLS 校验",
+        "封死直连路径并补回归测试"
+      ],
+      "followUps": [
+        "网关注入身份与服务自验 token 如何取舍？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0010",
+      "category": "microservices",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Quarkus",
+        "Bazel",
+        "构建系统"
+      ],
+      "question": "Quarkus 引入 Bazel 支持并保留 dev 模式热重载后，团队评估从 Maven/Gradle 迁移时应算清哪些账？",
+      "aliases": [
+        "Quarkus 服务迁 Bazel 值不值得？"
+      ],
+      "answer": "Bazel 的收益在增量构建、远程缓存与多语言单仓一致性，规模越大越明显；代价是规则与依赖声明更显式，Quarkus 的构建期增强、扩展处理与热重载都要在 Bazel 规则里正确建模，团队需投入维护 BUILD 文件与工具链。评估时先量化当前构建痛点：全量构建时长、CI 缓存命中、单仓规模，若只是单个服务且 Maven 构建已够快，迁移多半不划算。真要迁应先选一个服务试点，验证 dev 热重载、原生镜像、测试与依赖锁定全链路，并保留回退路径，避免全仓一次性切换。",
+      "keyPoints": [
+        "Bazel 收益随规模放大，单服务未必划算",
+        "构建期增强与热重载需正确建模",
+        "先量化构建痛点再决定",
+        "单服务试点全链路，保留回退"
+      ],
+      "followUps": [
+        "远程缓存对 CI 成本的影响如何测算？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0011",
+      "category": "redis",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Redis",
+        "供应链安全",
+        "签名密钥"
+      ],
+      "question": "2026 年 12 月 Redis 开发系统入侵事件后官方要求 packages.redis.io 用户更换签名密钥，运维应如何处置才算闭环？",
+      "aliases": [
+        "上游签名密钥轮换时下游要做什么？"
+      ],
+      "answer": "事件中攻击者拿到 GitHub 令牌并试图植入恶意工作流，官方复核确认已发布软件未被篡改，但软件包仓库的旧签名密钥被退役，APT 与 RPM 改用新密钥并重新签名。处置上先确认自己的 Redis 来源：用官方包仓库的要移除旧密钥、配置新密钥再更新，继续用旧密钥会更新失败或误信来源；用容器镜像或云服务的核对镜像摘要与供应商公告即可，无需回滚版本。同时轮换自有 CI 中可能暴露的令牌，检查流水线是否有人为植入的工作流，并把密钥指纹纳入配置管理，避免下次轮换靠人工记忆。",
+      "keyPoints": [
+        "已发布软件未被篡改，无需回滚",
+        "官方包仓库用户必须换新签名密钥",
+        "核对镜像摘要与供应商公告",
+        "轮换自有 CI 令牌，密钥指纹纳管"
+      ],
+      "followUps": [
+        "如何验证自己装的 Redis 包确实来自官方？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0012",
+      "category": "jvm",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "jlink",
+        "自定义运行时"
+      ],
+      "question": "JDK 28 给 jlink 增加 security-properties 插件后，构建自定义运行时镜像时安全配置的治理方式有什么变化？",
+      "aliases": [
+        "jlink 安全属性插件解决什么问题？"
+      ],
+      "answer": "以往定制 java.security 等安全属性常靠构建后手工改文件或运行时覆盖，容易与镜像版本脱节、难以审计。插件让安全属性在 jlink 构建期声明式写入自定义运行时，配置随镜像一起版本化、可复现。治理上应把安全属性当代码评审：明确哪些算法、TLS 协议与密钥长度被禁用或放宽，构建流水线校验生成镜像中的实际生效值，并用启动自检确认运行时读到的就是预期配置。注意插件只管构建期默认值，运行时仍可能被系统属性或代码覆盖，生产环境要同时收紧这些入口，避免镜像里写对、运行被改掉。",
+      "keyPoints": [
+        "安全属性构建期声明，随镜像版本化",
+        "配置当代码评审，流水线校验生效值",
+        "启动自检确认运行时实际配置",
+        "同时收紧运行时覆盖入口"
+      ],
+      "followUps": [
+        "自定义运行时镜像还应裁剪哪些内容？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0013",
+      "category": "java",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "JDK 28",
+        "PEM",
+        "JEP 542"
+      ],
+      "question": "JDK 28 的 PEM 编解码 API（JEP 542）转正后，存量手写解析证书与私钥的代码迁移时要注意什么？",
+      "aliases": [
+        "PEM API 转正后手写解析代码如何迁移？"
+      ],
+      "answer": "转正意味着 API 稳定、可长期依赖，迁移收益是去掉手写 Base64 与头尾标记解析这类易错代码，统一处理证书、公钥与私钥的 PEM 读写。迁移时先盘点存量解析点，区分只读证书与涉及私钥的路径：私钥材料要继续走受控存储，解析后及时清零中间字节数组，避免把 PEM 文本打进日志。还要核对加密私钥口令处理、算法标识兼容与异常类型变化，用真实证书链与旧数据做回归，确认新旧解析结果一致后再下线手写实现。预览期已试用的代码要按转正版签名重新编译验证，不要假设二进制兼容。",
+      "keyPoints": [
+        "转正后可长期依赖，去掉手写解析",
+        "私钥路径严控存储与日志",
+        "核对口令、算法标识与异常变化",
+        "真实证书链回归后下线旧实现"
+      ],
+      "followUps": [
+        "PEM 与 DER 格式在工程上如何选？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "weekly-2026-12-28-0014",
+      "category": "jvm",
+      "type": "scenario",
+      "difficulty": "easy",
+      "tags": [
+        "JDK 安全更新",
+        "补丁节奏",
+        "运维"
+      ],
+      "question": "Oracle 把 Java 安全更新从季度改为月度、2027 年 1 月起首个补丁日后，Java 团队的升级流水线应如何调整？",
+      "aliases": [
+        "Java 月度安全补丁对运维节奏有什么影响？"
+      ],
+      "answer": "月度节奏缩短了漏洞暴露窗口，但也把一年四次的集中升级变成十二次小步快跑，靠人工排期与全量回归的流程会被拖垮。流水线应做到补丁自动感知与镜像自动重建，基础镜像与应用镜像分层更新，回归测试分级：冒烟与核心链路必跑，全量套件异步补跑；同时保留快速回滚与版本清单，清楚每个服务当前 JDK 小版本。还要区分安全补丁与功能升级，前者走快速通道、后者走正常评审，避免因怕变更而积压安全更新。能自动化的环节越早补齐，月度节奏越是收益而非负担。",
+      "keyPoints": [
+        "月度补丁缩短暴露窗口，考验自动化",
+        "镜像自动重建，回归分级执行",
+        "安全补丁走快速通道，功能升级另评审",
+        "保留回滚与版本清单"
+      ],
+      "followUps": [
+        "如何判断一个 JDK 补丁是否需要紧急上线？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    }
+  ]
+}
