@@ -3,7 +3,7 @@
   "bankId": "spring-zh-cn",
   "title": "Spring 与 Spring Boot",
   "language": "zh-CN",
-  "version": 10,
+  "version": 11,
   "questions": [
     {
       "aliases": [
@@ -1816,6 +1816,87 @@
       ],
       "followUps": [
         "Actuator 独立管理端口要注意哪些探针兼容问题？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0064",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Framework",
+        "FreeMarker",
+        "路径穿越"
+      ],
+      "question": "CVE-2026-123896 中 SpringTemplateLoader 被百分号编码的视图名穿越读到模板目录外文件，这类漏洞的根源是什么，自己写资源加载时如何防？",
+      "aliases": [
+        "视图名为什么能变成任意文件读取？"
+      ],
+      "answer": "根源是把外部可控的视图名当可信路径拼接，且解码与规范化顺序不当：编码的 ../ 在校验时看似普通字符串，落到文件系统时却变成上跳目录。修复版在 Framework 7.1.1 与 7.0.12，自己写加载器时应先完整解码再规范化路径，校验最终绝对路径必须位于允许根目录之内，拒绝绝对路径与盘符，并对符号链接做真实路径复核；同时视图名最好走白名单映射而非直接拼路径。排查存量服务时先确认是否用 FreeMarker 且视图名可被请求影响，再升级并回归模板加载。",
+      "keyPoints": [
+        "外部视图名被当可信路径拼接",
+        "先解码规范化，再校验根目录包含",
+        "拒绝绝对路径，复核符号链接真实路径",
+        "视图名走白名单映射更稳"
+      ],
+      "followUps": [
+        "只过滤 ../ 字符串为什么挡不住这类穿越？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0065",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring Boot",
+        "gRPC",
+        "CSRF"
+      ],
+      "question": "CVE-2026-59465 中 Servlet 版 gRPC 匹配器的状态跨应用上下文泄漏为何能关掉非 gRPC 端点的 CSRF 防护，多上下文部署应如何排查？",
+      "aliases": [
+        "gRPC 匹配器状态泄漏为什么影响 CSRF？"
+      ],
+      "answer": "匹配器本应只在单个应用上下文内判断某路径是否走 gRPC，从而决定是否豁免 CSRF；状态若被静态或共享结构跨上下文复用，另一个上下文里同路径的普通 Web 端点会被误判为 gRPC 请求而跳过 CSRF 校验，攻击者可借受害者浏览器发起伪造请求。排查时先确认是否同 JVM 跑多个应用上下文、是否启用 Servlet 版 gRPC、是否存在同路径的非 gRPC 写接口；修复靠升级到 Boot 4.2.1 等修复版，临时缓解可拆分上下文到独立进程或对写接口补自定义 CSRF 校验，并回归跨上下文同路径场景。",
+      "keyPoints": [
+        "匹配状态跨上下文复用导致误判",
+        "误判 gRPC 会豁免 CSRF 校验",
+        "排查多上下文、同路径写接口",
+        "升级修复版，临时拆分或补校验"
+      ],
+      "followUps": [
+        "为什么 CSRF 豁免逻辑必须按上下文隔离？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0066",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "Spring Session",
+        "Cookie",
+        "WAR 部署"
+      ],
+      "question": "CVE-2026-59466 里 Spring Boot 以 WAR 部署时 Session Cookie 没被标记 Secure，排查与修复时要注意什么？",
+      "aliases": [
+        "WAR 部署为什么会丢掉 Cookie 的 Secure 标记？"
+      ],
+      "answer": "Secure 标记决定浏览器是否只在 HTTPS 下发送会话 Cookie，缺失时一旦用户访问同域 HTTP 页面或被降级攻击，会话标识就可能明文泄漏被劫持。该问题只出现在 WAR 部署形态，内嵌容器部署不受影响，排查时先确认部署方式与实际响应头，而不是只看配置文件。修复优先升级到 Boot 4.2.1 等版本；临时可在反向代理层强制给 Set-Cookie 补 Secure 并开启 HSTS，但要注意纯 HTTP 的内部测试环境会被浏览器拒收 Cookie。修复后要用真实 HTTPS 请求验证响应头，并检查其他自定义 Cookie 是否同样缺标记。",
+      "keyPoints": [
+        "缺 Secure 会让会话 Cookie 明文泄漏",
+        "问题只在 WAR 部署，先看实际响应头",
+        "升级修复，代理补标记加 HSTS 临时缓解",
+        "验证 HTTPS 响应头与其他 Cookie"
+      ],
+      "followUps": [
+        "SameSite 与 Secure 分别防什么？"
       ],
       "source": {
         "kind": "original"
