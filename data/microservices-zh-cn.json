@@ -3,7 +3,7 @@
   "bankId": "microservices-zh-cn",
   "title": "Spring Cloud 微服务",
   "language": "zh-CN",
-  "version": 7,
+  "version": 8,
   "questions": [
     {
       "id": "microservices-zh-cn-0001",
@@ -1070,6 +1070,60 @@
       ],
       "followUps": [
         "Tip-and-Tail 式发版对企业升级节奏意味着什么？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "microservices-zh-cn-0037",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Micronaut",
+        "AWS Lambda",
+        "身份头"
+      ],
+      "question": "Micronaut 5.2.11 修复的 Lambda 认证绕过源于无 authorizer claims 时信任 x-amzn-oidc-identity 头，这给网关后服务什么教训？",
+      "aliases": [
+        "为什么不能直接信任网关注入的身份头？"
+      ],
+      "answer": "身份头只有在可信网关独占入口、且外部请求无法伪造时才成立；该漏洞中请求没有 authorizer claims 时代码仍采信 x-amzn-oidc-identity，攻击者只要能直连函数或绕过网关就能自报身份。教训是认证必须 fail-closed：缺 claims 就拒绝，而不是回退到头信息；同时要保证服务只接受网关流量，剥离外部传入的同名头，并对头做签名或 mTLS 校验。排查存量系统时逐个核对所有读身份头的入口，确认其前置网关是否强制鉴权、直连路径是否被网络策略封死，修复后补无 claims 请求的回归测试。",
+      "keyPoints": [
+        "身份头可信前提是网关独占入口",
+        "缺 claims 必须拒绝，fail-closed",
+        "剥离外部同名头，签名或 mTLS 校验",
+        "封死直连路径并补回归测试"
+      ],
+      "followUps": [
+        "网关注入身份与服务自验 token 如何取舍？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "microservices-zh-cn-0038",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Quarkus",
+        "Bazel",
+        "构建系统"
+      ],
+      "question": "Quarkus 引入 Bazel 支持并保留 dev 模式热重载后，团队评估从 Maven/Gradle 迁移时应算清哪些账？",
+      "aliases": [
+        "Quarkus 服务迁 Bazel 值不值得？"
+      ],
+      "answer": "Bazel 的收益在增量构建、远程缓存与多语言单仓一致性，规模越大越明显；代价是规则与依赖声明更显式，Quarkus 的构建期增强、扩展处理与热重载都要在 Bazel 规则里正确建模，团队需投入维护 BUILD 文件与工具链。评估时先量化当前构建痛点：全量构建时长、CI 缓存命中、单仓规模，若只是单个服务且 Maven 构建已够快，迁移多半不划算。真要迁应先选一个服务试点，验证 dev 热重载、原生镜像、测试与依赖锁定全链路，并保留回退路径，避免全仓一次性切换。",
+      "keyPoints": [
+        "Bazel 收益随规模放大，单服务未必划算",
+        "构建期增强与热重载需正确建模",
+        "先量化构建痛点再决定",
+        "单服务试点全链路，保留回退"
+      ],
+      "followUps": [
+        "远程缓存对 CI 成本的影响如何测算？"
       ],
       "source": {
         "kind": "original"

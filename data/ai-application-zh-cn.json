@@ -3,7 +3,7 @@
   "bankId": "ai-application-zh-cn",
   "title": "AI 应用开发",
   "language": "zh-CN",
-  "version": 12,
+  "version": 13,
   "questions": [
     {
       "id": "ai-application-zh-cn-0001",
@@ -3715,6 +3715,141 @@
       ],
       "followUps": [
         "哪些常见命令也属于通用执行器需特别警惕？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0127",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j",
+        "流式取消",
+        "TokenStream"
+      ],
+      "question": "LangChain4j 1.25.1 给 TokenStream 增加 cancel() 后，用户中途停止生成时服务端应如何接线，为什么它比 StreamingHandle 更易用？",
+      "aliases": [
+        "TokenStream.cancel() 解决了什么取消盲区？"
+      ],
+      "answer": "此前取消依赖回调里拿到的 StreamingHandle，首个 token 到达前、两轮 LLM 调用之间或模型不提供句柄时根本无从取消，请求只能跑完白耗 token。cancel() 可在 start() 后任意位置调用，覆盖这些窗口。服务端应把客户端断连、超时与用户点停止统一映射到 cancel()，并监听取消完成回调做资源回收与计费截断；同时注意已执行的工具副作用不会因取消自动回滚，需配合补偿或幂等设计，且取消是尽力而为，上游 HTTP 调用未必立刻中止，预算统计要按实际用量对账。",
+      "keyPoints": [
+        "StreamingHandle 有回调盲区，cancel() 全程可调用",
+        "断连、超时、手动停止统一映射到取消",
+        "已执行工具副作用需补偿或幂等兜底",
+        "取消尽力而为，计费按实际用量对账"
+      ],
+      "followUps": [
+        "取消后已产生的部分回答要不要落库展示？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0128",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "MCP",
+        "SSRF",
+        "LangChain4j"
+      ],
+      "question": "LangChain4j 1.25.1 默认关闭 MCP Streamable HTTP 重定向并限制分页列表长度，这两处加固分别防什么攻击，升级后哪些合法部署会受影响？",
+      "aliases": [
+        "MCP 客户端为什么不该自动跟随重定向？"
+      ],
+      "answer": "自动跟随重定向等于让被连接的 MCP 服务端能把客户端引向内网地址，构成 SSRF 跳板，尤其当服务端地址来自用户配置或注册中心时风险更高；默认关闭后，确需跳转的部署应改用最终地址直连，或显式开启并做域名白名单与私网地址拦截。分页列表不设上限时，恶意或故障服务端可无限返回工具、资源条目拖垮客户端内存与上下文预算，限制后超大工具集会被截断，应用应改走按需检索而非全量拉取。升级属破坏性变更，需回归连接配置与工具发现流程。",
+      "keyPoints": [
+        "重定向可被服务端利用做 SSRF 跳板",
+        "合法跳转改直连或白名单显式开启",
+        "分页上限防内存与上下文被拖垮",
+        "超大工具集改按需检索"
+      ],
+      "followUps": [
+        "客户端如何校验 MCP 服务端地址不指向私网？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0129",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "RAG",
+        "文档解析",
+        "LangChain4j"
+      ],
+      "question": "LangChain4j 1.25.1 给 YAML 与 Office 文档解析加了大小上限，做 RAG 入库时为什么仅靠解析库上限还不够，流水线还要补哪些闸门？",
+      "aliases": [
+        "RAG 入库解析用户文档要防哪些资源耗尽？"
+      ],
+      "answer": "解析库上限只挡住单文件在解析阶段的膨胀，挡不住压缩包解压炸弹、多文件并发入库打满 CPU 与内存、以及解析成功后切片数量爆炸撑爆向量库。流水线应在入口做文件大小、类型与配额校验，解析放进隔离的限流 worker 并设超时，解压时校验展开后总大小与文件数，切片后限制单文档 chunk 数与总 token，入库前做租户级速率与存储配额检查。超限文档应明确拒绝并记录原因，而不是静默截断，避免知识库内容残缺却无人知晓。",
+      "keyPoints": [
+        "解析库上限只覆盖单文件解析阶段",
+        "入口校验大小、类型与租户配额",
+        "隔离限流 worker 加超时与解压校验",
+        "限制 chunk 数，超限明确拒绝"
+      ],
+      "followUps": [
+        "大文档被拒绝后如何给用户可操作的反馈？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0130",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "Jakarta Agentic AI",
+        "Agent 标准",
+        "可移植性"
+      ],
+      "question": "Jakarta Agentic AI 1.0 发布首个 RC 后，Java 团队在标准 API 与 Spring AI、LangChain4j 这类框架 API 之间应如何取舍？",
+      "aliases": [
+        "Agent 标准化对 Java 应用意味着什么？"
+      ],
+      "answer": "标准 API 的价值在可移植与厂商中立：同一套 Agent 抽象可换实现、换运行时，长期降低锁定；代价是 RC 阶段接口仍可能调整，且标准通常只覆盖共性，工具治理、记忆、护栏等生产能力仍要靠实现或自研补齐。框架 API 功能更全、迭代更快，但深度绑定其 Advisor、AI Service 等模型。务实做法是业务层只依赖自有端口接口，把框架调用收敛在适配层；新项目可小范围试标准实现验证成熟度，存量系统等 1.0 正式版与主流实现跟进后再评估迁移，避免为追标准重写已稳定的编排逻辑。",
+      "keyPoints": [
+        "标准换可移植，框架换功能与速度",
+        "RC 接口未定，生产能力仍需补齐",
+        "业务层依赖自有端口，框架收敛在适配层",
+        "存量等正式版与实现成熟再迁移"
+      ],
+      "followUps": [
+        "如何判断一个 Agent 标准是否已可上生产？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0131",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "jHive",
+        "本地推理",
+        "JVM"
+      ],
+      "question": "jHive 这类在单个 JDK 进程内跑 LLM 推理的方案，相比调用云端模型 API 适合什么场景，落地时要先验证哪些硬指标？",
+      "aliases": [
+        "JVM 内本地推理与云端 API 如何选型？"
+      ],
+      "answer": "进程内推理省掉网络往返与数据出境，适合数据敏感、离线或低延迟的小模型任务，如分类、抽取、嵌入与简单生成；代价是模型规模受本机内存与算力限制，推理会与业务线程争抢 CPU/GPU，扩容等于扩应用实例。落地前要实测目标硬件上的首 token 延迟、吞吐与内存占用，确认模型量化后精度损失可接受，并设计推理队列与并发上限防止拖垮主业务；还要评估模型更新、许可证与故障隔离。若任务需要大模型推理能力或弹性峰值，云端 API 仍更划算，常见组合是小模型本地兜底、大模型云端处理。",
+      "keyPoints": [
+        "本地推理适合敏感、离线、低延迟小任务",
+        "先测延迟、吞吐、内存与量化精度",
+        "推理限流隔离，避免拖垮主业务",
+        "大小模型混合是常见组合"
+      ],
+      "followUps": [
+        "本地推理的成本模型与 API 计费如何对比？"
       ],
       "source": {
         "kind": "original"
