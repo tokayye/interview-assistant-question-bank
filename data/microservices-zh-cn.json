@@ -3,7 +3,7 @@
   "bankId": "microservices-zh-cn",
   "title": "Spring Cloud 微服务",
   "language": "zh-CN",
-  "version": 8,
+  "version": 9,
   "questions": [
     {
       "id": "microservices-zh-cn-0001",
@@ -1124,6 +1124,35 @@
       ],
       "followUps": [
         "远程缓存对 CI 成本的影响如何测算？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "microservices-zh-cn-0039",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Keycloak",
+        "FGAP",
+        "权限过滤"
+      ],
+      "question": "Keycloak 26.8.4 修复的 Admin REST users/count 忽略逐用户视图过滤说明聚合接口为什么也要做行级权限？",
+      "aliases": [
+        "为什么只返回计数的接口也能泄漏用户信息？",
+        "细粒度管理员权限下列表与计数应如何保持一致？"
+      ],
+      "answer": "在细粒度管理员权限下，管理员可能只有 query-users 这类受限权限、只能查看部分用户；列表接口做了逐用户视图过滤，但 users/count 未应用同一过滤时，攻击者可通过构造计数查询条件，逐项试探本不可见用户的邮箱、姓名与属性值是否存在，把计数接口变成存在性预言机。26.8.4 共修复 18 个 CVE 并优化 FGAP 分组查询关键路径，升级时除版本外还要回归受限管理员的列表、计数与搜索三处口径一致。通用原则是聚合、计数、导出与搜索建议都必须复用同一行级权限谓词，权限过滤要在数据访问层统一施加，不能只在列表渲染时补。",
+      "keyPoints": [
+        "计数接口成为存在性预言机",
+        "列表与计数过滤口径须一致",
+        "行级谓词在数据层统一施加",
+        "升级后回归受限管理员视图"
+      ],
+      "followUps": [
+        "搜索建议与自动补全如何防同类泄漏？",
+        "FGAP 分组查询慢的根源与优化点在哪？"
       ],
       "source": {
         "kind": "original"

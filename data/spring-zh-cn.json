@@ -3,7 +3,7 @@
   "bankId": "spring-zh-cn",
   "title": "Spring 与 Spring Boot",
   "language": "zh-CN",
-  "version": 11,
+  "version": 12,
   "questions": [
     {
       "aliases": [
@@ -1897,6 +1897,122 @@
       ],
       "followUps": [
         "SameSite 与 Secure 分别防什么？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0067",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring",
+        "DataBinder",
+        "拒绝服务"
+      ],
+      "question": "CVE-2026-123897 中 Spring DataBinder 直接字段访问绕过了集合自动增长上限，排查与止血顺序是什么？",
+      "aliases": [
+        "为什么关掉 autoGrowNestedPaths 仍挡不住这个漏洞？",
+        "initDirectFieldAccess 与大下标参数如何组合成 DoS？"
+      ],
+      "answer": "DataBinder 本有 autoGrowCollectionLimit 限制集合按下标自动增长的规模，但直接字段访问路径未应用该上限：应用在 @InitBinder 中调用 initDirectFieldAccess、绑定目标又有未排除的数组或 List 字段时，攻击者用超大下标参数即可让 JVM 分配任意大的集合耗尽堆。排查先全局搜索 initDirectFieldAccess，再看对应绑定对象是否有集合字段暴露给不可信输入；止血优先升级到修复版本，无法升级时对不可信输入停用直接字段访问，或在绑定前拒绝大下标参数。注意关闭 autoGrowNestedPaths 不够，索引写入数组或 List 仍会触发增长，不能当缓解措施。",
+      "keyPoints": [
+        "直接字段路径未应用增长上限",
+        "需同时满足两项暴露条件",
+        "升级或停用直接字段访问",
+        "关 autoGrowNestedPaths 无效"
+      ],
+      "followUps": [
+        "表单绑定对象如何用 DTO 与字段白名单收口？",
+        "集合大小上限应设在绑定层还是业务层？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0068",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "Spring Integration",
+        "反序列化",
+        "Jackson"
+      ],
+      "question": "CVE-2026-123882 中 Spring Integration 的 JSON 类型白名单为什么被数组与泛型类型 id 绕过，升级时还有什么行为变化？",
+      "aliases": [
+        "AllowListTypeIdResolver 只查原始类漏掉了什么？",
+        "为什么可信包改为精确匹配会影响存量配置？"
+      ],
+      "answer": "其 AllowListTypeIdResolver 只拿解析出类型的原始类与可信包白名单比对：数组类型 id 如 [Lsome.Type; 的数组类没有包名、被当作可信，元素类型从未检查；泛型类型 id 如 java.util.ArrayList<some.Type> 的原始类在可信包内，类型参数也不检查。于是能向该映射器投递带类型 id 的 JSON 的攻击者，可让 Jackson 实例化本应被排除的类并调用其构造器、setter 或工厂方法。修复版本为 7.2.1、7.1.4、7.0.9 等对应线；同时 JSON 映射器改为精确匹配可信包，子包不再隐式可信，依赖子包自动放行的应用升级后要显式列出，否则会反序列化失败。自研白名单也要递归校验数组元素与泛型参数，不能只看外层类型。",
+      "keyPoints": [
+        "只查原始类漏掉内层类型",
+        "数组与泛型两条绕过路径",
+        "修复版按线升级",
+        "可信包改精确匹配需补列子包"
+      ],
+      "followUps": [
+        "如何审计 classpath 上的可利用 gadget 类？",
+        "消息入口如何限制带类型 id 的 JSON 来源？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0069",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Spring Data",
+        "Neo4j",
+        "Cypher 注入"
+      ],
+      "question": "CVE-2026-151678 中 Spring Data Neo4j 自定义查询的 anyOf/allOf 占位符为什么在传标量 String 时变成 Cypher 注入？",
+      "aliases": [
+        "参数绑定为什么还会出现注入，类型契约错在哪？",
+        "anyOf/allOf 占位符的预期入参类型是什么？"
+      ],
+      "answer": "anyOf、allOf 占位符本为集合条件设计，框架按集合语义处理传入值；当仓库方法把标量 String 而非集合传进来时，占位符处理未正确中和该字符串内容，攻击者可控文本被拼进 Cypher 语句结构，构成注入。影响 Spring Data Neo4j 7.1.0 至 8.0.9、8.1.0 至 8.1.3 与 8.2.0，修复在 8.0.10、8.1.4、8.2.1。工程教训是参数化不等于无条件安全：占位符、排序字段、标签名这类进入语句结构的位置必须有严格类型与白名单约束，方法签名应声明集合类型并在入口校验，禁止把用户输入以标量形式塞进集合占位符；升级后还要回归自定义查询的正常集合传参。",
+      "keyPoints": [
+        "集合占位符收到标量 String 触发注入",
+        "结构位置需类型与白名单约束",
+        "修复版本 8.0.10/8.1.4/8.2.1",
+        "入口校验集合类型"
+      ],
+      "followUps": [
+        "图查询中标签与关系类型如何做白名单？",
+        "如何用静态检查拦住占位符误用？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "spring-zh-cn-0070",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "Spring Boot",
+        "Actuator",
+        "日志注入"
+      ],
+      "question": "CVE-2026-59464 的 Cloud Foundry JWT 日志注入只影响什么部署形态，非 Cloud Foundry 服务应如何确认自己不受影响？",
+      "aliases": [
+        "为什么未认证请求能通过 JWT 头污染日志？",
+        "日志注入的危害与止血方式是什么？"
+      ],
+      "answer": "该问题出现在 Spring Boot 在 Cloud Foundry 上运行时暴露的 /cloudfoundryapplication Actuator 路径：未认证请求携带的 JWT 头内容可被写进应用日志，攻击者能伪造日志行、干扰审计与告警判断。不在 Cloud Foundry 上部署的应用不暴露该路径，不受影响；确认方法是核对部署平台与该端点是否可达，而不是只看 Boot 版本。受影响方应升级到含修复的 Boot 版本如 4.2.1，临时缓解可关闭相关安全拦截器的日志输出。通用防线是日志写入前对外部输入做换行与控制字符中和，认证失败日志只记录结构化字段、不回显原始凭据头。",
+      "keyPoints": [
+        "仅 Cloud Foundry 部署暴露该路径",
+        "JWT 头内容污染日志",
+        "升级 Boot 修复版止血",
+        "日志中和换行与控制字符"
+      ],
+      "followUps": [
+        "如何检测日志中已被注入的伪造行？",
+        "Actuator 端点在不同平台的暴露面如何盘点？"
       ],
       "source": {
         "kind": "original"
