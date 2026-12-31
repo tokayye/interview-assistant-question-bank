@@ -3,7 +3,7 @@
   "bankId": "ai-application-zh-cn",
   "title": "AI 应用开发",
   "language": "zh-CN",
-  "version": 13,
+  "version": 14,
   "questions": [
     {
       "id": "ai-application-zh-cn-0001",
@@ -3850,6 +3850,267 @@
       ],
       "followUps": [
         "本地推理的成本模型与 API 计费如何对比？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0132",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j",
+        "Agent",
+        "检查点"
+      ],
+      "question": "LangChain4j 1.26 的 AgenticScope 检查点回滚与 fork 能恢复什么、不能撤销什么，生产使用时要补哪些设计？",
+      "aliases": [
+        "Agent 回滚后已发送的邮件为什么不会被撤回？",
+        "AgenticScope fork 与 rollback 的区别是什么？"
+      ],
+      "answer": "1.26 中带检查点的存储会在每个 Agent 后保存 AgenticScope，rollback 回到某检查点后下次同 memoryId 调用从那里继续、已完成 Agent 不再重跑，fork 则以新 memoryId 另开一条线且原线不变；检查点还记录该 memoryId 的聊天记忆，但无 @MemoryId 的共享记忆不恢复。它只能恢复框架内状态与记忆，工具已造成的外部副作用如发邮件、扣款不会自动撤销，必须靠幂等键、补偿动作和审批闸门兜底。内存存储默认每 scope 最多留 100 个检查点且进程重启即失，生产要实现 AgenticScopeCheckpointStore 落库，并定保留期与个人数据清理策略。",
+      "keyPoints": [
+        "rollback 继续原线、fork 另开新线",
+        "共享聊天记忆不随检查点恢复",
+        "外部副作用需幂等与补偿",
+        "内存存储有上限且不持久"
+      ],
+      "followUps": [
+        "回滚到已补偿工具的结果时框架为什么要拒绝？",
+        "检查点里存聊天记忆的合规风险如何控制？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0133",
+      "type": "scenario",
+      "difficulty": "hard",
+      "tags": [
+        "LangChain4j",
+        "工具审批",
+        "MCP"
+      ],
+      "question": "LangChain4j 1.26 用 ToolHint 按工具行为决定审批时，为什么只读工具仍可能需要审批，MCP 工具的 hint 又该如何信任？",
+      "aliases": [
+        "requireApprovalForSideEffects 放行了哪些工具？",
+        "工具没标 hint 时为什么按最坏情况处理？"
+      ],
+      "answer": "ToolHint 是工具作者的自声明：READ_ONLY 表示只读、NON_DESTRUCTIVE 表示不删除覆盖、CLOSED_WORLD 表示不触达外部世界，框架并不核验真伪。requireApprovalForSideEffects 放行只读工具，或同时非破坏且封闭世界的工具，无 hint 按最坏情况需审批，漏标只会多一次审批。但只读的联网搜索会把对话数据作为参数带给第三方，仍有数据外泄风险，这类场景应改用 requireApprovalUnlessAll(NON_DESTRUCTIVE, CLOSED_WORLD) 收紧。MCP 工具的 hint 来自服务端注解，只有客户端开启 trustToolHints(true) 才采信，对不可信 MCP 服务不应开启，并保留 requiresApproval 的强制审批。",
+      "keyPoints": [
+        "hint 是自声明、框架不核验",
+        "无 hint 按最坏情况审批",
+        "只读联网工具仍可外泄参数",
+        "MCP hint 需显式信任才采信"
+      ],
+      "followUps": [
+        "如何审计 hint 与工具真实行为是否一致？",
+        "审批策略与工具护栏的职责边界在哪？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0134",
+      "type": "technical",
+      "difficulty": "easy",
+      "tags": [
+        "LangChain4j",
+        "决策模型",
+        "Elasticsearch"
+      ],
+      "question": "LangChain4j 1.26 新增 Elasticsearch 与 Jina 决策模型后，接入时与聊天模型分类相比要注意哪些版本与参数差异？",
+      "aliases": [
+        "ElasticsearchDecisionModel 为什么传推理端点 id 而不是模型名？",
+        "决策模型的概率输出上线前要做什么校准？"
+      ],
+      "answer": "决策模型对是非、选择、量表问题直接返回各答案的概率，适合工单分流、是否紧急这类结构化判断，省去解析聊天模型文本再猜置信度。1.26 新增的 ElasticsearchDecisionModel 走 Elasticsearch 推理 API 的 decision 任务，需要 Elasticsearch 9.6 或更高版本，且构造时传的是推理端点 id 而非模型名；JinaDecisionModel 用 Jina Decisions API 与 jina-decision-v1 模型。两者都还是实验性 API，升级可能有破坏性变化。概率不等于校准过的置信度，上线前要用真实标注集定阈值与人工兜底区间，并监控分布漂移，不能拿 0.5 当通用分界。",
+      "keyPoints": [
+        "决策模型直接返回概率分布",
+        "ES 版需 9.6+ 且传端点 id",
+        "两者均为实验性 API",
+        "阈值需用标注集校准"
+      ],
+      "followUps": [
+        "决策模型失败时置信度级联如何兜底？",
+        "什么场景仍应保留聊天模型做分类？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0135",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "LangChain4j",
+        "工具调用",
+        "截断"
+      ],
+      "question": "LangChain4j 1.26 在输出 token 上限截断带工具调用的响应时改为抛 ResponseTruncatedException，存量应用要改什么？",
+      "aliases": [
+        "为什么截断的工具调用不能带着不完整参数执行？",
+        "流式与并发执行工具时截断处理有何不同？"
+      ],
+      "answer": "旧行为下响应被输出上限截断后工具仍可能带着不完整参数被执行，轻则报错、重则按残缺参数产生错误副作用；1.26 改为整次 AI Service 调用以 ResponseTruncatedException 失败，被截断的调用不运行，处置是调高聊天模型的输出 token 上限或缩减工具与上下文。但在响应式、TokenStream 与 executeToolsConcurrently 并发执行模式下，截断前已完整的调用可能已经跑完，所以工具仍必须幂等、失败可补偿，不能假设整批原子回滚。另外 CompensationReason 新增 RESPONSE_TRUNCATED 常量，无 default 的 switch 表达式将编译失败，升级时要一并补齐分支。",
+      "keyPoints": [
+        "截断调用不再带残缺参数执行",
+        "需调高输出上限或缩减上下文",
+        "并发模式下完整调用可能已执行",
+        "switch 需补 RESPONSE_TRUNCATED 分支"
+      ],
+      "followUps": [
+        "如何监控截断率并自动调整上限？",
+        "工具幂等键应如何与调用 id 绑定？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0136",
+      "type": "technical",
+      "difficulty": "medium",
+      "tags": [
+        "RAG",
+        "MongoDB",
+        "向量检索"
+      ],
+      "question": "LangChain4j 1.26 把 MongoDbEmbeddingStore 的过滤下推到 $vectorSearch 后，升级前索引与过滤写法要改什么？",
+      "aliases": [
+        "为什么过滤下推后返回条数语义变了？",
+        "MongoDB 向量索引的 filter 字段缺失会怎样？"
+      ],
+      "answer": "过滤下推到 $vectorSearch 内部后，检索先在满足元数据过滤的文档里找最近邻，能返回足额 maxResults 条匹配结果，不再出现先取近邻再过滤导致结果不足的问题，多租户与权限过滤的召回更稳定。代价是每个被过滤用到的元数据键都必须在向量索引中声明为 filter 字段，否则 MongoDB 直接拒绝查询；由存储类建索引时要在 IndexMapping.metadataFieldNames 中列全，已有索引不会被自动修改，需先在 Atlas 补字段并等索引就绪再部署。同时 ContainsString 不再支持，MongoDB 7.0 上 UUID 值与 Not 过滤会失败，这类用法要升到 8.0 或改写过滤。",
+      "keyPoints": [
+        "下推后返回足额匹配结果",
+        "过滤键必须建 filter 索引字段",
+        "已有索引需手动补字段等就绪",
+        "ContainsString 与旧版 Mongo 限制"
+      ],
+      "followUps": [
+        "过滤下推对近似检索召回率有何影响？",
+        "多租户过滤键如何做索引治理？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0137",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "Apache Camel",
+        "可观测性",
+        "Agent"
+      ],
+      "question": "Apache Camel 4.24 的 AI 可观测性分 basic、detailed、full 三档时，如何证明 Agent 真的调用了工具又不把对话内容记进链路？",
+      "aliases": [
+        "为什么 token 用量与延迟证明不了 Agent 执行了动作？",
+        "camel.aiObservability.level 三档分别记录什么？"
+      ],
+      "answer": "basic 档每个 LLM 调用一个 span，只有模型、token 用量与结束原因，能看成本与延迟，却无法区分 Agent 是真调用了退款工具还是只在回复里声称已退款。detailed 档把一次 Agent 运行记成 invoke_agent 父 span，下挂每次模型调用的 chat span 与每次工具调用的 execute_tool span，不含消息内容，足以核对工具是否真的执行、顺序与耗时，生产环境应以此为默认。full 档再加上提示词、系统指令、工具参数与结果，可能含个人数据与密钥，只适合开发调试或后端被允许存储这类数据的场景，并要配保留期与访问控制；导出走 OpenTelemetry 语义约定，可送 Jaeger、Langfuse 等后端而不用改路由代码。",
+      "keyPoints": [
+        "basic 只有用量与延迟",
+        "detailed 有工具 span 无内容",
+        "full 含提示与参数需管控",
+        "OTel 语义约定可换后端"
+      ],
+      "followUps": [
+        "如何对 Agent 声称完成但无工具 span 的情况告警？",
+        "链路采样会不会漏掉关键工具调用？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0138",
+      "type": "technical",
+      "difficulty": "hard",
+      "tags": [
+        "A2A",
+        "凭据安全",
+        "重定向"
+      ],
+      "question": "A2A Java SDK 1.6.0 把凭据绑定可信接收方并收紧重定向后，自研 Agent 客户端的 HTTP 层应遵循哪些规则？",
+      "aliases": [
+        "为什么跨源 307、308 重定向不能自动跟随？",
+        "自定义 HttpClient 时为什么要关掉原生重定向？"
+      ],
+      "answer": "Agent 发现与调用要访问对方给出的端点，等于让不可信方决定请求去向，凭据必须只发给预期接收方：SDK 校验并规范化传输端点、把凭据绑定可信接收方，POST 重定向只转发白名单头。通用原则是默认不跟随重定向、确需跟随时只走一跳且显式开启；跨源 301、302、303 转为 GET 且只带安全头，跨源 307、308 因会原样转发请求体而不跟随，HTTPS 降级到 HTTP 也不跟随。自定义 JDK HttpClient 时必须设 Redirect.NEVER，把重定向决策交给 SDK 的策略层，否则底层自动跟随会绕过白名单，把 Authorization 或 API Key 头带到攻击者控制的源；API Key 头名本身也要过白名单校验，不能由远程 Agent 任意指定。",
+      "keyPoints": [
+        "凭据绑定可信接收方",
+        "跨源重定向只带安全头",
+        "307/308 与降级不跟随",
+        "底层客户端禁用原生重定向"
+      ],
+      "followUps": [
+        "Agent Card 发现阶段的重定向如何单独放行？",
+        "凭据轮换时绑定关系如何更新？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0139",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "MCP",
+        "JWT",
+        "认证"
+      ],
+      "question": "CVE-2026-158188 中 MCP Toolbox 通用认证只验签名与 aud、不验 iss 为什么能被跨租户绕过，JWT 校验清单应包含什么？",
+      "aliases": [
+        "签名正确、aud 正确的令牌为什么仍可能是别人的？",
+        "共享 JWKS 时 iss 校验为什么不可省？"
+      ],
+      "answer": "该漏洞影响 MCP Toolbox 0.31.0 至 1.14.0 的通用认证模式，1.15.0 修复：它校验了令牌签名与受众 aud，却没校验签发者 iss。当多个租户或组织共用同一套 JWKS 签名密钥、aud 又相同时，攻击者拿自己在别处合法取得的令牌，就能通过本应只认特定签发者的工具认证。教训是 JWT 校验必须成套：签名算法与密钥来源、iss 精确匹配预期签发者、aud 匹配本服务、exp 与 nbf 时间窗，缺一不可，且不能因密钥能验签就默认签发者可信。升级之外，还应给每个工具按最小权限单独授权，并审计历史上跨 iss 令牌的调用记录。",
+      "keyPoints": [
+        "未验 iss 导致跨租户令牌可用",
+        "共享 JWKS 放大风险",
+        "iss/aud/exp/签名成套校验",
+        "升级 1.15.0 并审计历史调用"
+      ],
+      "followUps": [
+        "多签发者共存时如何维护 iss 白名单？",
+        "工具级授权与客户端认证如何分层？"
+      ],
+      "source": {
+        "kind": "original"
+      }
+    },
+    {
+      "id": "ai-application-zh-cn-0140",
+      "type": "scenario",
+      "difficulty": "medium",
+      "tags": [
+        "LangGraph4j",
+        "人工介入",
+        "子图"
+      ],
+      "question": "LangGraph4j 1.9.16 修复 interruptAfter 在节点路由到 END 时不暂停的问题，这类图中断语义应如何做回归测试？",
+      "aliases": [
+        "为什么 END 判断顺序会让人工审批被跳过？",
+        "子图在父图暂停后启动的语义为什么容易出错？"
+      ],
+      "answer": "旧实现中 CompiledGraph 的发射逻辑先判断是否到达 END、再判断 interruptAfter，节点一旦路由到 END 就直接结束，配置在该节点后的人工介入暂停永不触发，审批环节被静默跳过；1.9.16 改为先查中断、恢复时当前节点为空再走向 END，并保留暂停前完整状态、保存恢复后的状态。同版还修复子图在父图已声明暂停点时应先检查子线程再转发状态更新，避免子图抢跑。回归测试要覆盖：终止节点后的中断、子图首入与恢复两种暂停、嵌套子图中断向父图传播、以及恢复后状态不丢失；凡是靠中断做审批的图，都应把审批节点放在终止路径上单独验证，不能只测中间节点。",
+      "keyPoints": [
+        "END 先判导致中断被跳过",
+        "恢复时再走向 END",
+        "子图暂停需先查子线程",
+        "终止路径审批单独回归"
+      ],
+      "followUps": [
+        "中断检查点与状态持久化如何保证一致？",
+        "并行分支含子图时中断语义如何定义？"
       ],
       "source": {
         "kind": "original"
