@@ -3,7 +3,7 @@
   "bankId": "collections-zh-cn",
   "title": "Java 集合与数据结构",
   "language": "zh-CN",
-  "version": 1,
+  "version": 2,
   "questions": [
     {
       "id": "collections-zh-cn-0001",
@@ -245,41 +245,6 @@
       }
     },
     {
-      "id": "collections-zh-cn-0008",
-      "type": "technical",
-      "difficulty": "medium",
-      "tags": [
-        "Java",
-        "HashMap",
-        "put",
-        "扩容",
-        "树化"
-      ],
-      "question": "HashMap 的 put 流程是怎样的？",
-      "aliases": [
-        "HashMap 插入一个键值对时内部发生了什么？",
-        "HashMap put 时如何处理冲突、树化和扩容？",
-        "HashMap put 返回旧值的时机是什么？"
-      ],
-      "answer": "`put` 先计算键的扰动哈希，再进入内部插入逻辑。若表尚未初始化，会先按初始容量和负载因子创建数组；随后用哈希与容量计算桶下标。桶为空时直接放入新节点；桶不为空时，先检查头节点，再遍历链表或红黑树。比较时通常先看哈希，再看引用相等或 `equals`：找到相同键就替换值并返回旧值，找不到才追加新节点。\n\n当桶内链表过长时，若数组容量至少为 64 且节点数超过树化阈值，链表会转为红黑树；容量不足时优先扩容。新键插入后元素数增加，若超过容量乘以负载因子得到的阈值，则扩容为原来的 2 倍并重新分布节点。整个过程没有同步保护，不能并发执行；若预估元素较多，提前设置初始容量可以减少扩容次数。这也是批量导入前预估容量的主要原因。",
-      "keyPoints": [
-        "先计算扰动哈希并定位桶",
-        "表未初始化时先创建数组",
-        "相同键替换旧值并返回旧值",
-        "冲突节点进入链表或红黑树",
-        "树化同时受桶长度和数组容量影响",
-        "元素数超过阈值后扩容，且 put 不是线程安全操作"
-      ],
-      "followUps": [
-        "HashMap 为什么要对 hashCode 做扰动？",
-        "树化阈值和最小树化容量分别是多少？",
-        "putAll 与逐个 put 在扩容上有何差异？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
       "id": "collections-zh-cn-0009",
       "type": "technical",
       "difficulty": "medium",
@@ -350,37 +315,6 @@
     },
     {
       "aliases": [
-        "Hashtable 的同步机制是什么？",
-        "为什么 Hashtable 放入 null 会抛异常？"
-      ],
-      "answer": "Hashtable 是早期的哈希表实现，它的大多数公开方法都使用 `synchronized` 修饰，同一时刻通常只有一个线程能执行读写操作，因此单个方法调用是线程安全的。但这种粗粒度锁会让读操作也互相阻塞，复合操作如“先判断不存在再放入”仍需外部同步，不能仅靠每个方法各自加锁保证原子性。\n\n它不允许 `null` 键和 `null` 值，传入时会抛出 `NullPointerException`。一个重要原因是避免语义歧义：`get(key)` 返回 `null` 时，可以明确表示没有该键，而不必再区分“键存在但值为 null”。此外，这也是其历史设计约束。现代并发场景通常优先使用 `ConcurrentHashMap`，它同样不允许 null，但并发性能和原子操作支持更好；单线程场景则多用 `HashMap`。",
-      "difficulty": "medium",
-      "followUps": [
-        "Hashtable 的迭代器是强一致还是弱一致？",
-        "为什么 ConcurrentHashMap 也不允许 null？"
-      ],
-      "id": "collections-zh-cn-0011",
-      "keyPoints": [
-        "Hashtable 主要通过 synchronized 方法实现粗粒度同步",
-        "单个方法线程安全不等于复合操作原子",
-        "null 键和 null 值都会被拒绝",
-        "禁止 null 值可避免 get 返回值的歧义",
-        "现代并发场景通常优先 ConcurrentHashMap"
-      ],
-      "question": "Hashtable 如何保证线程安全？为什么它不允许键或值为 null？",
-      "source": {
-        "kind": "original"
-      },
-      "tags": [
-        "Java",
-        "Hashtable",
-        "线程安全",
-        "Map"
-      ],
-      "type": "technical"
-    },
-    {
-      "aliases": [
         "ConcurrentHashMap 早期为什么使用 Segment？",
         "分段锁和锁桶头有什么区别？"
       ],
@@ -412,37 +346,6 @@
     },
     {
       "aliases": [
-        "不同键为什么会落到同一个桶？",
-        "哈希表如何处理冲突？"
-      ],
-      "answer": "哈希冲突是指不同键经过哈希函数和桶下标计算后，被映射到同一个存储位置。只要键的可能数量大于桶数量，冲突在理论上就无法完全避免；哈希分布不均匀或负载因子过高时，冲突会更频繁，查询也随之变慢。\n\n常见处理方法包括：**链地址法**，每个桶维护链表或其他结构，冲突元素放在同一桶中；**开放地址法**，按探测序列寻找下一个空槽；**再哈希法**，冲突时使用另一个哈希函数重新计算位置；以及在冲突严重时扩容并重新分布元素。Java 的 `HashMap` 采用链地址法，单个桶冲突较多且容量足够时还会树化为红黑树。良好的哈希函数、合适的初始容量和负载因子能降低冲突概率，但不能消除冲突。实际设计时还要保证相等对象具有相同哈希值，否则即使没有冲突也可能查不到。",
-      "difficulty": "easy",
-      "followUps": [
-        "负载因子过高会带来什么问题？",
-        "为什么 HashMap 的桶需要从链表转为红黑树？"
-      ],
-      "id": "collections-zh-cn-0013",
-      "keyPoints": [
-        "冲突是不同键映射到同一桶或槽位",
-        "链地址法把冲突元素组织在同一桶内",
-        "开放地址法通过探测寻找空槽",
-        "扩容和再哈希可重新分布元素",
-        "HashMap 冲突严重时可将桶树化"
-      ],
-      "question": "什么是哈希冲突？常见的解决办法有哪些？",
-      "source": {
-        "kind": "original"
-      },
-      "tags": [
-        "数据结构",
-        "哈希表",
-        "哈希冲突",
-        "HashMap"
-      ],
-      "type": "technical"
-    },
-    {
-      "aliases": [
         "HashMap 并发写入应该怎么改造？",
         "给 HashMap 的 put 加锁就够了吗？"
       ],
@@ -469,37 +372,6 @@
         "HashMap",
         "线程安全",
         "ConcurrentHashMap"
-      ],
-      "type": "technical"
-    },
-    {
-      "aliases": [
-        "ConcurrentHashMap 从分段锁演进到了什么机制？",
-        "现代 ConcurrentHashMap 如何减少锁竞争？"
-      ],
-      "answer": "早期 `ConcurrentHashMap` 使用 Segment 分段锁：整张表被拆成多个带锁区域，不同段可并行修改，但同一段内即使访问不同桶也会竞争。现代实现取消了这种固定分段方式，改为更细粒度的桶级协调。\n\n写入空桶时通过 CAS 安装节点；桶已有节点时，通常同步桶头节点后在链表或红黑树中查找、更新。冲突严重的桶会树化，避免链表过长。读操作大多不加锁，依靠节点字段和表引用的 `volatile` 可见性完成。扩容时，表被划分为多个区间，线程可以协助迁移不同区间，而不是由单个线程独占完成。计数也采用分散累加思路降低热点竞争。整体目标是让无关桶的操作互不阻塞，同时保留哈希表接近常数时间的平均访问性能。",
-      "difficulty": "hard",
-      "followUps": [
-        "ConcurrentHashMap 的 size 为什么不适合作为精确同步条件？",
-        "扩容期间读写请求如何处理？"
-      ],
-      "id": "collections-zh-cn-0015",
-      "keyPoints": [
-        "早期版本使用 Segment 分段锁",
-        "现代版本以桶为主要竞争单位",
-        "空桶插入使用 CAS，非空桶通常锁桶头",
-        "读操作大多无锁并依赖 volatile 可见性",
-        "扩容和计数都采用分散协作降低竞争"
-      ],
-      "question": "ConcurrentHashMap 的锁粒度与并发优化经历了怎样的演进？",
-      "source": {
-        "kind": "original"
-      },
-      "tags": [
-        "Java",
-        "ConcurrentHashMap",
-        "锁粒度",
-        "CAS"
       ],
       "type": "technical"
     },

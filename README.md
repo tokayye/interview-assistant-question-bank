@@ -9,30 +9,30 @@ InterviewAssistantAndroid 的独立开源面试题库。本仓库只维护结构
 
 ## 当前状态
 
-当前共 **659 道原创题**，覆盖 `technical`、`coding`、`sql`、`system_design`、`behavioral`、`scenario` 六种题型。题库按技术分类持续扩充；历史知识点只保留覆盖范围，题目与答案均独立原创编写。
+当前共 **591 道原创题**，覆盖 `technical`、`coding`、`sql`、`system_design`、`behavioral`、`scenario` 六种题型。题库按技术分类持续扩充；历史知识点只保留覆盖范围，题目与答案均独立原创编写。
 
 | 文件 | 分类 | 题数 |
 | --- | --- | ---: |
-| `data/ai-application-zh-cn.json` | AI 应用开发 | 150 |
+| `data/ai-application-zh-cn.json` | AI 应用开发 | 116 |
 | `data/algorithms-zh-cn.json` | 算法与数据结构 | 2 |
 | `data/behavioral-zh-cn.json` | 行为面试 | 9 |
 | `data/career-zh-cn.json` | 简历、谈薪与自我介绍 | 6 |
-| `data/collections-zh-cn.json` | Java 集合与数据结构 | 23 |
-| `data/computer-network-zh-cn.json` | 计算机网络 | 28 |
-| `data/concurrency-zh-cn.json` | Java 并发编程 | 51 |
+| `data/collections-zh-cn.json` | Java 集合与数据结构 | 19 |
+| `data/computer-network-zh-cn.json` | 计算机网络 | 26 |
+| `data/concurrency-zh-cn.json` | Java 并发编程 | 44 |
 | `data/design-patterns-zh-cn.json` | 常见设计模式 | 11 |
 | `data/elasticsearch-zh-cn.json` | Elasticsearch | 9 |
-| `data/java-zh-cn.json` | Java 核心与并发 | 56 |
-| `data/jvm-zh-cn.json` | JVM | 39 |
+| `data/java-zh-cn.json` | Java 核心与并发 | 51 |
+| `data/jvm-zh-cn.json` | JVM | 37 |
 | `data/linux-zh-cn.json` | Linux | 14 |
 | `data/message-queue-zh-cn.json` | 消息队列中间件 | 32 |
-| `data/microservices-zh-cn.json` | Spring Cloud 微服务 | 39 |
-| `data/mybatis-zh-cn.json` | MyBatis 与 MyBatis-Plus | 12 |
-| `data/mysql-zh-cn.json` | MySQL 与 SQL | 36 |
+| `data/microservices-zh-cn.json` | Spring Cloud 微服务 | 36 |
+| `data/mybatis-zh-cn.json` | MyBatis 与 MyBatis-Plus | 11 |
+| `data/mysql-zh-cn.json` | MySQL 与 SQL | 33 |
 | `data/netty-zh-cn.json` | Netty | 9 |
-| `data/redis-zh-cn.json` | Redis 缓存实践 | 39 |
-| `data/scenario-zh-cn.json` | 场景题 | 22 |
-| `data/spring-zh-cn.json` | Spring 与 Spring Boot | 71 |
+| `data/redis-zh-cn.json` | Redis 缓存实践 | 35 |
+| `data/scenario-zh-cn.json` | 场景题 | 21 |
+| `data/spring-zh-cn.json` | Spring 与 Spring Boot | 69 |
 | `data/system-design-zh-cn.json` | 系统设计 | 1 |
 
 `docs/example.json` 仅演示格式，不计入正式题量，客户端不应导入 `docs/` 下的示例文件。

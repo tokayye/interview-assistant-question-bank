@@ -3,7 +3,7 @@
   "bankId": "concurrency-zh-cn",
   "title": "Java 并发编程",
   "language": "zh-CN",
-  "version": 6,
+  "version": 7,
   "questions": [
     {
       "id": "concurrency-zh-cn-0001",
@@ -32,68 +32,6 @@
         "AQS 的独占与共享模式有什么区别？",
         "为什么唤醒时只唤醒后继节点？",
         "ReentrantLock 的 tryLock 有什么用途？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "concurrency-zh-cn-0002",
-      "type": "technical",
-      "difficulty": "medium",
-      "tags": [
-        "Java并发",
-        "ThreadLocal",
-        "内存泄漏"
-      ],
-      "question": "ThreadLocal 为什么可能造成内存泄漏？如何避免？",
-      "aliases": [
-        "ThreadLocal 内存泄漏原因",
-        "ThreadLocal 弱引用为什么还会泄漏",
-        "ThreadLocal 使用注意事项"
-      ],
-      "answer": "每个 Thread 内部持有一个 ThreadLocalMap，键是 ThreadLocal 对象本身，值是业务数据。Map 的 Entry 对键使用弱引用，但对值是强引用。当外部不再持有 ThreadLocal 时，键可被垃圾回收变为 null，而值仍被线程的 Map 强引用；如果线程来自线程池、长期存活且不退出，这部分值就无法回收，形成泄漏，严重时还会把上一个任务的数据带到下一个任务。ThreadLocalMap 在 get、set、remove 时会顺带清理键为 null 的条目，但这只是机会式清理，不能依赖。避免方法很明确：使用完必须在 `finally` 中调用 `remove()`；把 ThreadLocal 定义为 `private static final` 并控制生命周期；在线程池场景每次任务结束都清理。还要避免往 ThreadLocal 里放大对象或缓存集合而不释放。",
-      "keyPoints": [
-        "Thread 持有 ThreadLocalMap，键弱引用、值强引用",
-        "键被回收后值仍被长寿线程引用",
-        "线程池线程长期存活放大泄漏与串数据风险",
-        "用完在 finally 中 remove()",
-        "机会式清理不能替代主动清理"
-      ],
-      "followUps": [
-        "ThreadLocalMap 为什么用开放寻址而不是 HashMap？",
-        "InheritableThreadLocal 有什么额外风险？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "concurrency-zh-cn-0003",
-      "type": "technical",
-      "difficulty": "easy",
-      "tags": [
-        "Java并发",
-        "Thread",
-        "线程启动"
-      ],
-      "question": "Thread 的 start() 与 run() 有什么区别？",
-      "aliases": [
-        "start 和 run 的区别",
-        "直接调用 run 会启动线程吗",
-        "为什么 start 不能重复调用"
-      ],
-      "answer": "`run()` 只是普通方法，定义线程要执行的任务逻辑；直接调用 `run()` 不会创建新线程，代码就在当前调用线程中同步执行，执行完才返回。`start()` 才是启动线程的入口：它会让 JVM 创建并登记一个新的操作系统线程（在虚拟线程场景下则是虚拟线程的调度），新线程就绪后由 JVM 回调目标的 `run()`，调用 `start()` 的线程则立即继续往下走，两条执行流并行推进。`start()` 内部会检查线程状态，同一 Thread 对象只能启动一次，重复调用会抛出 `IllegalThreadStateException`；线程结束后也不能重启，需要新建 Thread 对象。实际开发中更推荐把任务写成 Runnable 或 Callable 交给线程池，而不是继承 Thread 并手动管理生命周期。",
-      "keyPoints": [
-        "run 是普通方法，直接调用在当前线程同步执行",
-        "start 创建新线程并由 JVM 回调 run",
-        "start 后调用线程与新线程并行",
-        "同一 Thread 只能 start 一次",
-        "优先用线程池管理任务"
-      ],
-      "followUps": [
-        "线程的生命周期有哪些状态？",
-        "为什么不推荐继承 Thread 实现任务？"
       ],
       "source": {
         "kind": "original"
@@ -156,37 +94,6 @@
       "followUps": [
         "轻量级锁的 CAS 失败后会发生什么？",
         "自旋锁适合什么场景？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "concurrency-zh-cn-0006",
-      "type": "technical",
-      "difficulty": "medium",
-      "tags": [
-        "Java并发",
-        "volatile",
-        "JMM"
-      ],
-      "question": "volatile 适用于什么场景？它能保证线程安全吗？",
-      "aliases": [
-        "volatile 作用",
-        "volatile 能保证原子性吗",
-        "volatile 使用场景"
-      ],
-      "answer": "`volatile` 提供两项保证：可见性与有序性。写 volatile 变量会把值刷新到主内存，读则从主内存获取最新值，避免线程读到缓存中的旧值；同时它建立 happens-before 关系，禁止其前后的读写被重排到另一侧，从而保证发布顺序。它适合状态标志、开关、单例的双重检查、以及一写多读的配置引用等场景。但 volatile 不保证复合操作的原子性，例如 `count++` 包含读、加、写三步，多线程下仍会丢失更新，所以单靠 volatile 不能保证线程安全。需要原子计数应使用 AtomicInteger 等原子类或加锁；需要多变量一致性也要用锁。判断标准是：操作本身是否单步且不依赖旧值，依赖旧值做更新就不适合只用 volatile。",
-      "keyPoints": [
-        "volatile 保证可见性",
-        "volatile 保证有序性与 happens-before",
-        "适合标志位、一写多读、双重检查锁",
-        "不保证 count++ 等复合操作原子性",
-        "原子更新用 Atomic 类或锁"
-      ],
-      "followUps": [
-        "volatile 与 synchronized 在内存语义上有何异同？",
-        "为什么 volatile 不能替代锁保护多变量不变量？"
       ],
       "source": {
         "kind": "original"
@@ -751,36 +658,6 @@
       }
     },
     {
-      "id": "concurrency-zh-cn-0025",
-      "type": "technical",
-      "difficulty": "easy",
-      "tags": [
-        "线程池",
-        "拒绝策略",
-        "RejectedExecutionHandler"
-      ],
-      "question": "ThreadPoolExecutor 的四种拒绝策略分别是什么？如何选择？",
-      "aliases": [
-        "线程池满了任务会怎么处理？",
-        "AbortPolicy 和 CallerRunsPolicy 有什么区别？"
-      ],
-      "answer": "当线程池无法再接纳任务时，会调用 `RejectedExecutionHandler`，JDK 内置四种策略：\n\n- `AbortPolicy`（默认）：抛出 `RejectedExecutionException`，让调用方明确感知过载，适合不能静默丢任务的场景。\n- `CallerRunsPolicy`：由提交任务的线程自己执行，相当于反压，能拖慢生产者，但若提交者是关键线程（如 IO 线程）可能造成连锁阻塞。\n- `DiscardPolicy`：直接丢弃新任务，不报错，只适合可丢失的日志、采样类任务。\n- `DiscardOldestPolicy`：丢弃队列中最旧的任务再重试提交，适合只关心最新数据的场景，但可能丢掉重要任务。\n\n实际项目常自定义策略：记录指标、降级、落盘或发 MQ。核心原则是拒绝必须可观测，不能无声吞掉。",
-      "keyPoints": [
-        "AbortPolicy 抛异常",
-        "CallerRunsPolicy 反压但可能阻塞提交者",
-        "DiscardPolicy 静默丢弃",
-        "DiscardOldestPolicy 丢最旧任务",
-        "拒绝应可观测"
-      ],
-      "followUps": [
-        "自定义拒绝策略时为什么要避免在策略里做重活？",
-        "CallerRunsPolicy 用在 Web 容器线程上有什么风险？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
       "id": "concurrency-zh-cn-0026",
       "type": "technical",
       "difficulty": "easy",
@@ -806,36 +683,6 @@
       "followUps": [
         "为什么 Java 不提供强制杀死线程的方法？",
         "sleep 和 wait 在释放锁上有什么不同？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "concurrency-zh-cn-0027",
-      "type": "technical",
-      "difficulty": "medium",
-      "tags": [
-        "虚拟线程",
-        "平台线程",
-        "JDK 21"
-      ],
-      "question": "虚拟线程和普通平台线程有什么区别？有哪些创建方式？",
-      "aliases": [
-        "虚拟线程为什么便宜？",
-        "虚拟线程适合 CPU 密集型任务吗？"
-      ],
-      "answer": "平台线程与操作系统线程一一对应，创建和栈内存成本高，数量通常受限于几百到几千。虚拟线程（JDK 21 正式）由 JVM 调度，运行时挂载到少量平台载体线程上执行；阻塞在 I/O、`sleep`、锁等待等操作时可以卸载，释放载体去跑其他虚拟线程，因此能以很低成本创建百万级并发，适合大量阻塞式 I/O 任务。但它不增加 CPU 算力，CPU 密集型任务仍应使用有界平台线程池；虚拟线程默认是守护线程，优先级固定。\n\n创建方式包括：`Thread.ofVirtual().start(runnable)`、`Thread.startVirtualThread(runnable)`，以及 `Executors.newVirtualThreadPerTaskExecutor()`。注意 JDK 21–23 中在 `synchronized` 内阻塞会 pin 住载体线程，JDK 24 通过 JEP 491 已修复该问题；调用本地代码时仍可能 pin。",
-      "keyPoints": [
-        "平台线程对应 OS 线程，成本高",
-        "虚拟线程由 JVM 调度、可卸载",
-        "适合阻塞 I/O，不适合 CPU 密集",
-        "三种创建方式",
-        "synchronized pinning 在 JDK 24 修复"
-      ],
-      "followUps": [
-        "虚拟线程里为什么不建议用 ThreadLocal 存大对象？",
-        "什么情况下虚拟线程反而会让系统更慢？"
       ],
       "source": {
         "kind": "original"
@@ -1297,37 +1144,6 @@
       }
     },
     {
-      "id": "concurrency-zh-cn-0043",
-      "type": "technical",
-      "difficulty": "medium",
-      "tags": [
-        "虚拟线程",
-        "平台线程",
-        "IO 密集",
-        "并发模型"
-      ],
-      "question": "虚拟线程是什么？它与平台线程有什么区别，为什么特别适合 IO 密集型场景？",
-      "aliases": [
-        "虚拟线程和普通线程有什么不同，为什么能开很多个？",
-        "为什么虚拟线程适合高并发 IO 而不是计算任务？"
-      ],
-      "answer": "虚拟线程（Java 21 正式引入，JEP 444）是由 JVM 调度的轻量级线程，平台线程则是一对一映射到操作系统线程的传统线程。\n\n核心区别：\n\n- **成本**：平台线程创建与栈内存成本高（栈通常预留约 1MB 量级），一个进程开几千个就吃力；虚拟线程的栈在堆上按需增长，创建成本低得多，可以同时存在几十万甚至上百万个。\n- **阻塞代价**：平台线程阻塞在 IO 上时，操作系统线程被实实在在占住；虚拟线程在 JDK 内部的阻塞操作（如套接字读写、`Thread.sleep`）上会从载体线程上卸载，载体转去执行其他虚拟线程，阻塞几乎不浪费计算资源。\n- **编程模型**：虚拟线程仍是 `Thread`，同步阻塞式代码不用改写成回调或响应式，就能获得高并发吞吐，栈追踪也完整可读。\n\n因此它特别适合 IO 密集场景：Web 服务处理大量请求、批量调用下游 HTTP/数据库等，绝大部分时间在等 IO。少量载体线程（数量约等于 CPU 核数）即可支撑海量并发连接。反之，纯 CPU 计算任务最终都要落到载体线程上执行，虚拟线程并不能增加算力，这一点在选型时要分清。",
-      "keyPoints": [
-        "说明虚拟线程由 JVM 调度、平台线程映射 OS 线程",
-        "对比创建与栈内存成本及可达数量级",
-        "说明阻塞时卸载、不占用载体线程",
-        "指出保持同步阻塞编程模型与完整栈追踪",
-        "说明适合 IO 密集而非增加 CPU 算力"
-      ],
-      "followUps": [
-        "虚拟线程的栈存在哪里，递归很深时会怎样？",
-        "已经用响应式框架的项目还有必要迁移到虚拟线程吗？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
       "id": "concurrency-zh-cn-0044",
       "type": "technical",
       "difficulty": "hard",
@@ -1415,37 +1231,6 @@
       "followUps": [
         "把 Tomcat/Undertow 的请求线程换成虚拟线程要注意什么？",
         "虚拟线程能设置优先级或改成非守护线程吗？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "concurrency-zh-cn-0047",
-      "type": "technical",
-      "difficulty": "medium",
-      "tags": [
-        "虚拟线程",
-        "适用场景",
-        "CPU 密集",
-        "选型"
-      ],
-      "question": "虚拟线程适用于哪些场景、不适用于哪些场景？为什么 CPU 密集型任务用虚拟线程没有收益？",
-      "aliases": [
-        "什么业务适合上虚拟线程，什么业务上了也没用？",
-        "虚拟线程能提升计算密集型任务的性能吗？"
-      ],
-      "answer": "虚拟线程的价值是让“阻塞等待”变得便宜，而不是让计算变快。判断是否适用，先看任务时间花在哪里。\n\n**适合的场景**：\n\n- IO 密集、高并发：Web 接口、网关转发、批量调用下游 HTTP/RPC/数据库，线程大部分时间在等响应。\n- 同步阻塞式代码想提升并发：不想改写成响应式或回调，又想突破平台线程数量上限。\n- 连接数多但单连接不活跃的长连接类服务。\n\n**不适合或收益有限的场景**：\n\n- **CPU 密集**：加密、压缩、图像处理、大数据计算等。所有虚拟线程最终都要挂载到数量约等于核数的载体线程上执行，算力总量不变；开再多虚拟线程也只是排队，还可能增加调度与上下文切换开销。这类任务应按核数用固定大小平台线程池（或并行流、ForkJoinPool）控制并行度。\n- **需要严格限制并发的环节**：虚拟线程本身不提供限流，下游扛不住时要另加信号量/限流器。\n- **大量本地方法调用或旧版本 synchronized 内阻塞**：会钉住载体线程（JDK 24 已解决后者）。\n- **依赖 ThreadLocal 大对象**：线程数放大后内存随之放大。\n\n一句话总结：等 IO 的任务用虚拟线程放大并发，吃 CPU 的任务用有限线程池匹配核数；混合型服务可把两类任务拆到不同执行器。",
-      "keyPoints": [
-        "指出虚拟线程让阻塞变便宜而非让计算变快",
-        "列举 IO 密集高并发等适合场景",
-        "解释 CPU 密集受载体线程数量（核数）限制而无收益",
-        "指出限流、本地调用、ThreadLocal 等不适用情形",
-        "给出混合型服务的拆分建议"
-      ],
-      "followUps": [
-        "一个接口既查数据库又做大量计算，应该怎么拆执行器？",
-        "虚拟线程数量开到百万级时，内存主要花在哪里？"
       ],
       "source": {
         "kind": "original"
