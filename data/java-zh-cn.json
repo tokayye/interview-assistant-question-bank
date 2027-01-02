@@ -3,7 +3,7 @@
   "bankId": "java-zh-cn",
   "title": "Java 核心与并发",
   "language": "zh-CN",
-  "version": 13,
+  "version": 14,
   "questions": [
     {
       "aliases": [
@@ -1722,6 +1722,33 @@
       "source": {
         "kind": "original"
       }
+    },
+    {
+      "aliases": [
+        "Netty 或 HttpClient 传递引入 Brotli4j 时，漏洞排查要注意什么？"
+      ],
+      "answer": "Brotli4j 把原生 Brotli 代码打包进自己的 native 构件并在 JVM 内加载，系统包管理器升级的 libbrotli 根本不参与解码，所以看似打了补丁实则无效。畸形压缩数据可破坏内存，官方评级为 critical。排查应查依赖树确认 brotli4j 及其 native-* 构件的版本与来源，Netty、Apache HttpClient 都可能传递引入；止血是升到 1.24.0 并同步所有 native 构件，升级前不要接受不可信来源的 br 编码。原生库漏洞还要考虑进程隔离与解压大小上限，纯 Java 的异常捕获挡不住内存破坏。",
+      "difficulty": "medium",
+      "followUps": [
+        "如何治理其他内嵌原生库的传递依赖？"
+      ],
+      "id": "java-zh-cn-0056",
+      "keyPoints": [
+        "原生代码随构件内嵌加载",
+        "系统 Brotli 升级无效",
+        "查依赖树与 native 构件版本",
+        "升级前拒绝不可信 br 编码"
+      ],
+      "question": "Brotli4j 1.23.0 及更早版本内嵌的原生解码器有 CVE-2026-111497，为什么升级操作系统上的 Brotli 没用，Java 服务应如何排查与止血？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Brotli4j",
+        "CVE-2026-111497",
+        "传递依赖"
+      ],
+      "type": "scenario"
     }
   ]
 }

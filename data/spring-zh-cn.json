@@ -3,7 +3,7 @@
   "bankId": "spring-zh-cn",
   "title": "Spring 与 Spring Boot",
   "language": "zh-CN",
-  "version": 12,
+  "version": 13,
   "questions": [
     {
       "aliases": [
@@ -2017,6 +2017,33 @@
       "source": {
         "kind": "original"
       }
+    },
+    {
+      "aliases": [
+        "Boot 4.0 停更后升 4.1 还是 4.2，判断标准是什么？"
+      ],
+      "answer": "4.0.11 是 4.0 线最后一个免费维护版，之后新 CVE 不再有公开补丁。升 4.1 是低风险过桥：与 4.0 同在 Spring Framework 7.0 基线，改动小，但开源支持只到 2027 年 7 月 31 日，等于半年后还要再升一次。直升 4.2 支持到 2027 年 12 月 31 日，却要同时吸收 Framework 7.1、RestTemplate 弃用、RabbitMQ starter 改名等变化。决策看回归测试能力与变更窗口：能一次测透就直升 4.2 省一轮，窗口紧张先 4.1 保安全补丁并排好第二次升级。无论哪条路，都要先盘点同批停更的 Security 7.0 等伴随项目。",
+      "difficulty": "medium",
+      "followUps": [
+        "无法及时升级时有哪些临时风险缓解手段？"
+      ],
+      "id": "spring-zh-cn-0071",
+      "keyPoints": [
+        "4.0.11 为最后免费维护版",
+        "4.1 同基线低风险但支持期短",
+        "4.2 支持久但变更面大",
+        "盘点伴随项目停更情况"
+      ],
+      "question": "Spring Boot 4.0 开源支持已于 2026 年 12 月 31 日结束，存量服务在先升 4.1 过桥与直升 4.2 之间应如何决策？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Spring Boot 4.0",
+        "EOL",
+        "升级策略"
+      ],
+      "type": "scenario"
     }
   ]
 }

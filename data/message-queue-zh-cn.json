@@ -3,7 +3,7 @@
   "bankId": "message-queue-zh-cn",
   "title": "消息队列中间件",
   "language": "zh-CN",
-  "version": 5,
+  "version": 6,
   "questions": [
     {
       "id": "message-queue-zh-cn-0001",
@@ -898,6 +898,60 @@
       "source": {
         "kind": "original"
       }
+    },
+    {
+      "aliases": [
+        "为什么不能信任网络协议里声明的长度字段来分配内存？"
+      ],
+      "answer": "攻击者只需在请求头里声明巨大的元素个数或记录大小，服务端若据此预分配数组或缓冲区，几十字节的请求就能换来数 GB 内存占用，属于典型的声明长度与实际数据脱钩。无界解压、带标签字段计数、数组元素计数等 CVE 都是同一模式。防御原则是先校验上限再分配：声明值不得超过配置的最大请求或消息大小，分配随实际读到的数据渐进增长，解压要设输出上限并流式处理。协议解析层还应有连接级与全局内存预算，超限直接断开，而不是等 OOM 拖垮整个 broker。",
+      "difficulty": "hard",
+      "followUps": [
+        "Java 里读网络长度字段时如何安全分配 ByteBuffer？"
+      ],
+      "id": "message-queue-zh-cn-0031",
+      "keyPoints": [
+        "声明长度与实际数据脱钩",
+        "先校验上限再分配",
+        "解压设输出上限",
+        "连接级内存预算与断开"
+      ],
+      "question": "Apache Kafka 近期多个 CVE 源于按协议里声明的元素个数、标签字段数或压缩后大小预分配内存，这类解析漏洞的共同根源与防御原则是什么？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Kafka",
+        "协议解析",
+        "内存耗尽"
+      ],
+      "type": "technical"
+    },
+    {
+      "aliases": [
+        "事件时间接近 Long.MAX_VALUE 时流处理会出什么问题？"
+      ],
+      "answer": "punctuation 靠比较当前流时间与下一次触发时刻推进，时间戳接近 Long.MAX_VALUE 时再加间隔会溢出成负数，触发条件被反复满足，调度循环停不下来，单个分区就能吃满 CPU。根源是把外部输入的时间戳当可信值直接参与算术。防御包括：入口校验时间戳合理范围，异常值丢弃或钳制到当前时间；时间加法用饱和运算防溢出；调度循环设单次最大触发次数。还要监控分区处理延迟与 CPU，毒丸记录应能被隔离跳过，而不是让整个拓扑陪葬。",
+      "difficulty": "medium",
+      "followUps": [
+        "事件时间与处理时间混用还会引发哪些故障？"
+      ],
+      "id": "message-queue-zh-cn-0032",
+      "keyPoints": [
+        "时间加法溢出成负数",
+        "触发条件反复满足",
+        "入口校验与钳制时间戳",
+        "饱和运算与毒丸隔离"
+      ],
+      "question": "Kafka Streams 中一条时间戳接近 Long.MAX_VALUE 的记录为何能触发无限 punctuation 循环，流处理系统处理外部时间戳时应做哪些防御？",
+      "source": {
+        "kind": "original"
+      },
+      "tags": [
+        "Kafka Streams",
+        "时间戳溢出",
+        "punctuation"
+      ],
+      "type": "scenario"
     }
   ]
 }
