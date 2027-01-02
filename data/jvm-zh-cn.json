@@ -3,7 +3,7 @@
   "bankId": "jvm-zh-cn",
   "title": "JVM",
   "language": "zh-CN",
-  "version": 8,
+  "version": 9,
   "questions": [
     {
       "id": "jvm-zh-cn-0001",
@@ -262,71 +262,6 @@
         "什么是逃逸分析，有哪些优化？",
         "为什么 Java 服务需要预热？",
         "AOT 编译与 JIT 有什么区别？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "jvm-zh-cn-0009",
-      "type": "technical",
-      "difficulty": "medium",
-      "tags": [
-        "JVM",
-        "元空间",
-        "永久代"
-      ],
-      "question": "为什么要用元空间替代永久代？元空间有什么优点？",
-      "aliases": [
-        "永久代和元空间有什么区别？",
-        "Metaspace 存在哪里？",
-        "元空间溢出怎么排查？"
-      ],
-      "answer": "JDK 8 之前类元数据存放在堆内的永久代，大小需用 -XX:MaxPermSize 预先设定，估小了容易溢出，估大了浪费堆空间，且与堆回收耦合。JDK 8 起改为元空间，类元数据移到本地内存（堆外），默认只受机器物理内存限制，可用 -XX:MaxMetaspaceSize 设上限。优点是：不再占用堆、默认不易溢出、类卸载和回收更独立，也为合并 HotSpot 与 JRockit 的实现铺路。注意元空间不是无限的：动态生成类过多（如大量代理、CGLIB、脚本类）且类加载器不释放时，仍会 OutOfMemoryError: Metaspace。排查可用 jcmd 查看类加载统计、开启类加载日志，定位是哪个类加载器泄漏。生产环境建议显式设置 MaxMetaspaceSize，避免挤占机器内存触发系统级问题。",
-      "keyPoints": [
-        "永久代在堆内、需预设大小、易溢出",
-        "JDK 8 起元空间在本地内存",
-        "默认受物理内存限制，可设上限",
-        "动态生成类和类加载器泄漏仍会溢出",
-        "生产建议显式设置 MaxMetaspaceSize"
-      ],
-      "followUps": [
-        "什么情况下类会被卸载？",
-        "如何定位元空间泄漏？",
-        "压缩类指针空间是什么？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "jvm-zh-cn-0010",
-      "type": "scenario",
-      "difficulty": "medium",
-      "tags": [
-        "JVM",
-        "OOM",
-        "堆溢出",
-        "排查"
-      ],
-      "question": "什么是堆溢出？实际工作中哪些情况会导致堆溢出，如何排查？",
-      "aliases": [
-        "OutOfMemoryError: Java heap space 怎么排查？",
-        "内存泄漏和内存溢出有什么区别？",
-        "堆内存不够用有哪些原因？"
-      ],
-      "answer": "堆溢出指对象分配时堆空间不足且 GC 无法回收出足够空间，抛出 OutOfMemoryError: Java heap space。常见原因分两类：一是真泄漏，对象已无用但被强引用持有，如静态集合只增不减、缓存无淘汰、监听器未注销、ThreadLocal 未清理、连接和流未关闭；二是容量问题，如一次性加载大文件或大结果集、批量任务数据量超预期、堆参数设置过小。排查先保留现场：启动参数加 -XX:+HeapDumpOnOutOfMemoryError 自动导出堆转储，用 MAT 或 jhat 分析占用最大的对象和 GC Roots 引用链，定位谁在持有。再结合 GC 日志看老年代是否持续上涨、Full GC 后是否回落。修复针对根因：加淘汰策略、分页流式处理、及时释放引用；单纯加大堆只能延缓泄漏类问题。",
-      "keyPoints": [
-        "堆空间不足且回收不出空间即溢出",
-        "泄漏：静态集合、缓存无淘汰、未释放引用",
-        "容量：大对象加载、堆参数过小",
-        "堆转储加 MAT 看引用链定位持有者",
-        "加大堆不能解决泄漏根因"
-      ],
-      "followUps": [
-        "如何在线上安全导出堆转储？",
-        "GC overhead limit exceeded 是什么？",
-        "大对象直接进老年代有什么影响？"
       ],
       "source": {
         "kind": "original"

@@ -3,7 +3,7 @@
   "bankId": "spring-zh-cn",
   "title": "Spring 与 Spring Boot",
   "language": "zh-CN",
-  "version": 13,
+  "version": 14,
   "questions": [
     {
       "aliases": [
@@ -245,36 +245,6 @@
       "followUps": [
         "构造器参数过多说明什么设计问题？",
         "可选依赖如何用 ObjectProvider 表达？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "spring-zh-cn-0009",
-      "type": "technical",
-      "difficulty": "medium",
-      "tags": [
-        "Spring",
-        "IoC",
-        "解耦",
-        "依赖注入"
-      ],
-      "question": "Spring IoC 如何实现对象解耦？",
-      "aliases": [
-        "控制反转为什么能降低模块耦合？",
-        "IoC 与依赖注入是什么关系？"
-      ],
-      "answer": "IoC 是控制反转：对象不再自己 `new` 依赖或查找实现，而是把创建、组装和生命周期控制交给容器。依赖注入是实现 IoC 的主要方式，业务类只声明需要什么接口，容器根据配置把具体实现传入。\n\n这样调用方依赖抽象而非实现，替换数据库、消息发送或支付渠道时，只需调整 Bean 定义或配置，不必改业务代码；测试时也能注入替身。解耦并非自动完成：如果业务代码到处调用 `ApplicationContext.getBean()`，或直接依赖具体实现类，仍会形成强耦合。合理做法是面向接口设计、构造器注入，并把环境差异收敛到配置层。配置类负责组装，业务类只表达用例，是保持边界清晰的关键，也便于按环境替换实现。",
-      "keyPoints": [
-        "创建与组装控制交给容器",
-        "依赖注入是 IoC 的实现方式",
-        "面向接口便于替换与测试",
-        "滥用 getBean 会重新耦合"
-      ],
-      "followUps": [
-        "IoC 与服务定位器模式有何区别？",
-        "自动装配如何决定注入哪个实现？"
       ],
       "source": {
         "kind": "original"
@@ -1109,36 +1079,6 @@
       "followUps": [
         "@Async 方法抛异常如何捕获和处理？",
         "异步方法里开启的事务与调用方有什么关系？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "spring-zh-cn-0038",
-      "type": "technical",
-      "difficulty": "medium",
-      "tags": [
-        "Spring AI",
-        "大模型",
-        "RAG"
-      ],
-      "question": "谈谈你对 Spring AI 的理解。",
-      "aliases": [
-        "Spring AI 解决了什么问题？",
-        "Spring AI 的核心抽象有哪些？"
-      ],
-      "answer": "Spring AI 是 Spring 官方推出的 AI 应用开发框架，目标是把大模型能力以 Spring 开发者熟悉的方式接入 Java 应用：用自动配置和 starter 屏蔽各模型厂商的 API 差异，让切换模型只改配置和依赖。\n\n核心抽象包括：`ChatModel` 与更高层的 `ChatClient`（流式 API 发起对话、设置系统提示词），`EmbeddingModel` 把文本转向量，`VectorStore` 统一对接 pgvector、Redis、Elasticsearch 等向量库；在此之上提供 RAG 支持，如文档读取与切分（`DocumentReader`、`TextSplitter`）、检索增强的 Advisor 机制；还有 Function Calling（工具调用），让模型能调用 Java 方法完成查订单、查库存等真实动作；以及结构化输出，把模型回复直接映射为 Java 对象。\n\n它的价值在于把提示词管理、向量检索、工具调用等 AI 工程环节纳入 Spring 的依赖注入、配置和可观测体系，适合已有 Spring 技术栈的团队快速落地智能客服、知识库问答等应用；局限是生态与迭代速度仍不及 Python 侧的 LangChain 等框架。",
-      "keyPoints": [
-        "Spring 官方 AI 框架，屏蔽模型厂商差异",
-        "ChatClient、EmbeddingModel、VectorStore 为核心抽象",
-        "内置 RAG 文档切分与检索增强",
-        "支持工具调用与结构化输出",
-        "融入 Spring 配置与依赖注入体系"
-      ],
-      "followUps": [
-        "用 Spring AI 实现一个 RAG 问答的流程是什么？",
-        "工具调用（Function Calling）的安全风险有哪些？"
       ],
       "source": {
         "kind": "original"

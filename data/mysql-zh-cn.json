@@ -3,7 +3,7 @@
   "bankId": "mysql-zh-cn",
   "title": "MySQL 与 SQL",
   "language": "zh-CN",
-  "version": 3,
+  "version": 4,
   "questions": [
     {
       "aliases": [
@@ -749,37 +749,6 @@
       }
     },
     {
-      "id": "mysql-zh-cn-0024",
-      "type": "technical",
-      "difficulty": "medium",
-      "tags": [
-        "MySQL",
-        "InnoDB",
-        "B+树",
-        "索引实现"
-      ],
-      "question": "InnoDB 索引底层是如何实现的？",
-      "aliases": [
-        "B+ 树在 InnoDB 里长什么样？",
-        "索引页和数据页是什么关系？"
-      ],
-      "answer": "InnoDB 的索引是一棵 B+ 树，基本单位是页，默认 16KB。非叶子页只存索引键和指向子页的指针，因此扇出很大，千万级数据通常也只有 3 到 4 层，点查只需几次页访问，且上层页常驻 Buffer Pool。叶子页按索引键有序排列，并通过双向链表相连，范围查询可以沿链表顺序扫描。\n\n聚簇索引的叶子页存整行数据，表数据本身就是按主键组织的 B+ 树；二级索引的叶子存索引列加主键值，查到主键后若需要其他列，还要回聚簇索引再查一次，即回表。插入导致页满时发生页分裂，可能产生碎片并降低填充率；主键若用无序的 UUID，插入会随机落到各页，分裂与页缓存失效更严重，这也是推荐自增或趋势递增主键的原因。唯一索引、联合索引的底层结构相同，只是键的组成与唯一性约束不同。",
-      "keyPoints": [
-        "B+ 树以 16KB 页为单位，非叶子页只存键和指针",
-        "叶子页有序且双向链表相连，支持范围扫描",
-        "聚簇索引叶子存整行，二级索引叶子存主键需回表",
-        "页分裂产生碎片，无序主键加剧分裂",
-        "树高通常 3 到 4 层，上层页常驻缓存"
-      ],
-      "followUps": [
-        "为什么 B+ 树比 B 树更适合磁盘索引？",
-        "页分裂对写入性能有什么影响？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
       "id": "mysql-zh-cn-0025",
       "type": "technical",
       "difficulty": "easy",
@@ -924,66 +893,6 @@
       "followUps": [
         "如何根据业务量调整雪花算法的位分配？",
         "和号段模式相比雪花算法有什么优劣？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "mysql-zh-cn-0030",
-      "type": "sql",
-      "difficulty": "medium",
-      "tags": [
-        "MySQL 8",
-        "乐观锁",
-        "并发控制"
-      ],
-      "question": "MySQL 中如何实现乐观锁？请结合表结构说明。",
-      "aliases": [
-        "version 字段如何防并发覆盖？",
-        "乐观锁和悲观锁如何选择？"
-      ],
-      "answer": "以 MySQL 8 为例，表 `product(id, stock, version)`，`version` 为整数版本号。乐观锁假设冲突少见，不预先加锁，而是在更新时校验数据自读出后未被改动：\n\n```sql\nUPDATE product\nSET stock = stock - 1, version = version + 1\nWHERE id = 1001 AND version = 5 AND stock > 0;\n```\n\n应用层检查受影响行数：为 1 表示更新成功；为 0 表示版本已被别人改动或库存不足，需重新读取后重试或直接返回失败。重试要设次数上限并加随机退避，避免冲突高时活锁。也可以用更新时间戳代替版本号，但时间精度与时钟问题不如整数版本可靠。\n\n乐观锁适合读多写少、冲突概率低的场景；扣库存这类高冲突热点行，重试成本高，应考虑悲观锁（`SELECT ... FOR UPDATE`）、原子更新或队列串行化。",
-      "keyPoints": [
-        "更新时以 version 为条件并自增，靠影响行数判成功",
-        "失败需重读重试，设上限与退避防活锁",
-        "整数版本比时间戳更可靠",
-        "高冲突场景应改用悲观锁或原子更新"
-      ],
-      "followUps": [
-        "乐观锁重试风暴如何缓解？",
-        "CAS 更新和 SELECT FOR UPDATE 如何取舍？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "mysql-zh-cn-0031",
-      "type": "technical",
-      "difficulty": "medium",
-      "tags": [
-        "MySQL",
-        "redo log",
-        "undo log",
-        "binlog"
-      ],
-      "question": "MySQL 中有哪些重要的日志？各自有什么作用？",
-      "aliases": [
-        "redo log 和 binlog 有什么区别？",
-        "undo log 是干什么的？"
-      ],
-      "answer": "核心是三份。redo log 是 InnoDB 的物理日志，记录数据页的修改，循环写入固定大小文件；事务提交时先刷 redo 再异步刷数据页（WAL），崩溃恢复时重放 redo 保证已提交事务不丢。undo log 记录修改前的旧值，用于事务回滚，也为 MVCC 快照读提供历史版本；事务结束后由 purge 线程清理。binlog 是 Server 层的逻辑日志，记录语句或行变更事件，追加写入，用于主从复制和基于时间点的恢复（配合全量备份）。\n\n此外还有从库的中继日志 relay log，承接主库 binlog 再重放；慢查询日志记录超时 SQL 供优化；错误日志记录启动与运行异常；通用查询日志记录全部语句，生产环境通常关闭。redo 与 binlog 靠两阶段提交保持一致。",
-      "keyPoints": [
-        "redo log 物理日志，WAL 保证崩溃恢复",
-        "undo log 存旧值，支持回滚与 MVCC",
-        "binlog 逻辑日志，用于复制与时间点恢复",
-        "relay log、慢查询、错误日志各有用途",
-        "redo 与 binlog 两阶段提交保一致"
-      ],
-      "followUps": [
-        "redo log 写满了会发生什么？",
-        "binlog 的 statement、row、mixed 格式如何选？"
       ],
       "source": {
         "kind": "original"

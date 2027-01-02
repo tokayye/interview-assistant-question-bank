@@ -3,7 +3,7 @@
   "bankId": "java-zh-cn",
   "title": "Java 核心与并发",
   "language": "zh-CN",
-  "version": 14,
+  "version": 15,
   "questions": [
     {
       "aliases": [
@@ -138,38 +138,6 @@
       "followUps": [
         "NIO 为什么常说适合高并发低流量场景？",
         "Selector 的 select() 返回后为什么还要处理就绪键集合？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "java-zh-cn-0005",
-      "type": "technical",
-      "difficulty": "easy",
-      "tags": [
-        "Java",
-        "异常",
-        "Exception",
-        "Error"
-      ],
-      "question": "Java 中 Exception 和 Error 有什么区别？开发中应该如何处理它们？",
-      "aliases": [
-        "Throwable 下的 Exception 与 Error 如何区分？",
-        "OutOfMemoryError 应该捕获吗？",
-        "受检异常和非受检异常属于哪一类？"
-      ],
-      "answer": "`Exception` 和 `Error` 都继承自 `Throwable`。`Exception` 表示程序运行中可能发生、通常可以预见并处理的问题，例如文件不存在、网络超时或参数不合法。其中受检异常必须捕获或声明抛出；`RuntimeException` 及其子类属于非受检异常，多与编程错误或运行时条件有关。\n\n`Error` 表示更严重的问题，通常源于 JVM 或系统环境，例如 `OutOfMemoryError`、`StackOverflowError` 和类加载失败。业务代码一般不应捕获后继续假装正常运行，因为此时程序状态可能已经不可靠。合理做法是只捕获能够恢复或能补充上下文的 `Exception`，记录日志并给出明确结果；对 `Error` 主要做好监控、告警和进程级恢复，避免无条件吞掉异常。",
-      "keyPoints": [
-        "Exception 与 Error 都继承 Throwable",
-        "Exception 通常表示可预见或可处理的问题",
-        "RuntimeException 是非受检异常",
-        "Error 多表示 JVM 或系统级严重问题",
-        "不应捕获 Error 后继续假装正常运行"
-      ],
-      "followUps": [
-        "为什么不建议直接 catch Throwable？",
-        "受检异常和非受检异常在 API 设计上如何取舍？"
       ],
       "source": {
         "kind": "original"
@@ -432,39 +400,6 @@
       }
     },
     {
-      "id": "java-zh-cn-0014",
-      "type": "technical",
-      "difficulty": "easy",
-      "tags": [
-        "Java",
-        "方法重载",
-        "方法签名",
-        "编译"
-      ],
-      "question": "为什么两个方法只有返回值类型不同，不能构成 Java 方法重载？",
-      "aliases": [
-        "方法返回值属于方法签名吗？",
-        "仅靠返回值区分同名方法为什么会编译失败？",
-        "方法重载的判断依据是什么？"
-      ],
-      "answer": "Java 判断方法重载时，看的是方法名和参数列表，包括参数数量、类型与顺序；返回值类型不属于用于区分重载的签名。原因是调用方可以忽略返回值，例如只写 `parse(\"123\");`，此时编译器无法根据接收变量的类型反推出应调用哪一个方法。即使写成赋值形式，语言规则也不允许仅凭目标类型选择重载，以保持调用解析简单且无歧义。\n\n```java\nint parse(String text) { return 1; }\n// String parse(String text) { return \"1\"; } // 编译错误\n```\n\n需要返回不同类型时，应使用不同方法名、增加能表达语义的参数，或返回一个包含结果的对象。子类重写方法时允许返回协变类型，但那是重写规则，不等于同类中可以按返回值重载。",
-      "keyPoints": [
-        "重载由方法名和参数列表区分",
-        "返回值类型不能单独区分重载方法",
-        "调用方可能忽略返回值，导致无法选择目标方法",
-        "不同返回类型应通过命名或参数表达差异",
-        "协变返回属于重写规则而非重载规则"
-      ],
-      "followUps": [
-        "参数顺序不同但类型集合相同，能否构成重载？",
-        "自动装箱和可变参数会怎样影响重载选择？",
-        "什么是协变返回类型？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
       "id": "java-zh-cn-0015",
       "type": "technical",
       "difficulty": "easy",
@@ -493,40 +428,6 @@
         "组合与继承分别适合什么场景？",
         "为什么说面向接口编程能降低耦合？",
         "贫血模型和充血模型有什么区别？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "java-zh-cn-0016",
-      "type": "technical",
-      "difficulty": "medium",
-      "tags": [
-        "Java",
-        "动态代理",
-        "静态代理",
-        "AOP"
-      ],
-      "question": "动态代理与静态代理有什么区别？分别适合什么场景？",
-      "aliases": [
-        "JDK 动态代理和手写代理类有何不同？",
-        "为什么框架更常用动态代理实现 AOP？",
-        "静态代理为什么会导致类数量膨胀？"
-      ],
-      "answer": "静态代理在编译期就写好代理类，代理类通常实现与目标对象相同的接口，并在方法中加入日志、权限或事务等逻辑。它的调用关系清晰、类型安全、便于调试，但每个接口或目标类往往都要维护一个代理类，横切逻辑容易重复。\n\n动态代理在运行时生成代理对象。JDK 动态代理基于接口和 `InvocationHandler`，一个处理器即可拦截多个接口方法；基于子类字节码的代理则可代理未实现接口的类，但通常不能代理 `final` 类或 `final` 方法。动态代理适合事务、远程调用、权限和日志等框架场景，因为它能统一处理大量对象。\n\n选择时，少量固定逻辑可用静态代理或装饰器；需要批量增强、配置驱动或运行时决定行为时更适合动态代理，同时要关注调用栈可读性、异常处理和代理对象自调用等问题。",
-      "keyPoints": [
-        "静态代理类在编译期明确编写",
-        "动态代理在运行时生成代理对象",
-        "JDK 动态代理主要基于接口",
-        "子类代理受 final 类和 final 方法限制",
-        "静态代理清晰但容易产生重复类",
-        "动态代理适合框架统一拦截横切逻辑"
-      ],
-      "followUps": [
-        "为什么代理对象内部自调用可能绕过拦截逻辑？",
-        "JDK 动态代理与 CGLIB 代理如何选择？",
-        "动态代理中的异常应如何正确抛出？"
       ],
       "source": {
         "kind": "original"
@@ -957,37 +858,6 @@
       }
     },
     {
-      "id": "java-zh-cn-0030",
-      "type": "technical",
-      "difficulty": "hard",
-      "tags": [
-        "Java新特性",
-        "虚拟线程",
-        "并发",
-        "Project Loom"
-      ],
-      "question": "虚拟线程的原理是什么？它适合和不适合哪些场景？",
-      "aliases": [
-        "虚拟线程和平台线程有什么区别？",
-        "为什么虚拟线程不适合 CPU 密集型任务？"
-      ],
-      "answer": "虚拟线程是 JDK 21 正式引入的轻量级线程，由 JVM 调度而非直接对应操作系统线程。执行时它被挂载到少量平台线程（载体线程，底层通常是 ForkJoinPool）上运行；当它在受支持的阻塞操作上等待，如阻塞式 I/O、`Thread.sleep`、锁等待时，JVM 可将其从载体上卸载，保存栈状态，让载体去运行其他虚拟线程，待条件满足后再重新挂载。因此可以用熟悉的同步阻塞写法获得接近异步编程的并发规模，创建成本和内存占用远低于平台线程。\n\n适合场景是大量并发的 I/O 密集型任务，如 Web 请求处理、调用下游服务、数据库访问，一请求一线程的模型可以重新变得简单。不适合或收益有限的场景包括：CPU 密集型计算，瓶颈在核数，增加线程只会增加调度开销；长时间占用载体而无法卸载的代码，如在 `synchronized` 块内阻塞（旧版本存在 pinning 钉住问题，新版本已逐步改善，仍应核对所用 JDK）、调用本地方法阻塞；以及依赖大量 ThreadLocal 保存大对象的代码，线程数暴增会放大内存占用。实践上不要池化虚拟线程，应按任务新建，用 `Executors.newVirtualThreadPerTaskExecutor()` 或 `Thread.ofVirtual()`；真正稀缺的资源如数据库连接仍要用信号量等手段限流。",
-      "keyPoints": [
-        "JVM 调度，挂载/卸载于载体平台线程",
-        "阻塞时释放载体，同步写法获得高并发",
-        "适合 I/O 密集，不适合 CPU 密集",
-        "注意 pinning、ThreadLocal 与下游资源限流",
-        "不要池化虚拟线程"
-      ],
-      "followUps": [
-        "虚拟线程被 pinning 时会发生什么，如何排查？",
-        "虚拟线程下数据库连接池大小应该如何设置？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
       "id": "java-zh-cn-0031",
       "type": "technical",
       "difficulty": "medium",
@@ -1134,37 +1004,6 @@
       "followUps": [
         "SequencedCollection 与 Deque 的方法有什么重叠和差异？",
         "对 reversed() 视图做 addFirst 实际加到哪里？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "java-zh-cn-0036",
-      "type": "technical",
-      "difficulty": "hard",
-      "tags": [
-        "Java新特性",
-        "结构化并发",
-        "ScopedValue",
-        "预览特性"
-      ],
-      "question": "结构化并发和 ScopedValue 的定位是什么？为什么说它们要谨慎使用？",
-      "aliases": [
-        "StructuredTaskScope 解决了什么问题？",
-        "ScopedValue 与 ThreadLocal 有什么区别？"
-      ],
-      "answer": "结构化并发与 ScopedValue 都是 Project Loom 的配套能力，长期以预览特性的形式迭代演进，具体状态和 API 细节随 JDK 版本变化，落地前必须核对目标 JDK 的官方文档，不要凭记忆断言某个版本已正式发布；启用预览特性通常需要 `--enable-preview`，其 API 在后续版本可能调整，生产引入要评估升级成本。\n\n结构化并发的定位是把一组并发子任务当作一个整体管理：子任务在明确的作用域内启动，作用域结束前必须全部完成或取消，从而避免线程泄漏、异常被吞和取消传播不完整，代码结构与同步调用一样清晰。ScopedValue 的定位是替代部分 ThreadLocal 场景：它把不可变的值绑定到一段执行作用域内，作用域结束后自动失效，子线程（尤其是结构化并发中的子任务）可以继承该绑定；相比 ThreadLocal 的可变、需手动清理、易泄漏，它更安全，也更适配虚拟线程数量巨大的场景。面试回答应先讲清定位与动机，再主动声明预览状态与版本核对意识，这比背 API 更能体现工程判断。",
-      "keyPoints": [
-        "均为 Loom 配套能力，长期预览迭代",
-        "结构化并发：子任务同生共死，取消与异常统一传播",
-        "ScopedValue：作用域绑定的不可变上下文",
-        "替代部分 ThreadLocal，避免泄漏与手动清理",
-        "使用前核对目标 JDK 状态与 --enable-preview 影响"
-      ],
-      "followUps": [
-        "结构化并发如何处理子任务失败与超时？",
-        "哪些 ThreadLocal 场景不适合迁移到 ScopedValue？"
       ],
       "source": {
         "kind": "original"

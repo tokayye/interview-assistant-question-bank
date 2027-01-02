@@ -3,7 +3,7 @@
   "bankId": "mybatis-zh-cn",
   "title": "MyBatis 与 MyBatis-Plus",
   "language": "zh-CN",
-  "version": 1,
+  "version": 2,
   "questions": [
     {
       "id": "mybatis-zh-cn-0001",
@@ -234,35 +234,6 @@
       "followUps": [
         "二级缓存的脏读具体是怎么发生的？如何规避？",
         "flushCache 和 useCache 属性分别控制什么？"
-      ],
-      "source": {
-        "kind": "original"
-      }
-    },
-    {
-      "id": "mybatis-zh-cn-0009",
-      "type": "technical",
-      "difficulty": "easy",
-      "tags": [
-        "ORM",
-        "MyBatis",
-        "框架选型"
-      ],
-      "question": "什么是 ORM 框架？MyBatis 有哪些优缺点？",
-      "aliases": [
-        "MyBatis 算不算 ORM 框架？",
-        "为什么说 MyBatis 是半自动 ORM？"
-      ],
-      "answer": "ORM（Object-Relational Mapping，对象关系映射）指在面向对象模型与关系数据库之间建立映射，让开发者以操作对象的方式读写数据库，由框架完成对象与表、属性与字段之间的转换及 SQL 生成或执行。\n\nMyBatis 常被称为半自动 ORM：它不自动生成 SQL，SQL 由开发者编写，框架负责参数绑定、动态 SQL 拼接、结果集到对象的映射和缓存等。\n\n优点：SQL 完全可控，便于复杂查询、报表统计和性能优化；动态 SQL 灵活；学习成本低，与现有 SQL 资产和 DBA 协作友好；通过 Mapper 接口加 XML/注解，代码结构清晰。\n\n缺点：简单 CRUD 也要手写 SQL 和映射，样板代码多（MyBatis-Plus 可缓解）；SQL 与数据库方言绑定，换库成本高；字段变更时多处 SQL 需同步修改；二级缓存一致性弱。总体适合 SQL 复杂、性能敏感的业务系统。",
-      "keyPoints": [
-        "ORM 是对象模型与关系表之间的映射",
-        "MyBatis 半自动：手写 SQL，框架做绑定与映射",
-        "优点是 SQL 可控、动态 SQL 灵活、易优化",
-        "缺点是 CRUD 样板多、方言绑定、缓存一致性弱"
-      ],
-      "followUps": [
-        "MyBatis-Plus 的 BaseMapper 如何减少 CRUD 样板？",
-        "什么场景下全自动 ORM 反而比 MyBatis 更合适？"
       ],
       "source": {
         "kind": "original"
